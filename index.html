@@ -6,7 +6,7 @@ const SALT='5A9+JLt5JOl+Q3kU2zusAw==',IT=600000,$=i=>document.getElementById(i),
 const db=()=>new Promise((y,n)=>{const r=indexedDB.open('preview',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>y(r.result);r.onerror=()=>n(r.error)});
 const put=async k=>{const d=await db();return new Promise((y,n)=>{const t=d.transaction('k','readwrite');t.objectStore('k').put(k,'key');t.oncomplete=y;t.onerror=()=>n(t.error)})};
 const get=async()=>{const d=await db();return new Promise(y=>{const r=d.transaction('k').objectStore('k').get('key');r.onsuccess=()=>y(r.result);r.onerror=()=>y()})};
-async function works(k){const b=await(await fetch('data/m.bin',{cache:'no-store'})).arrayBuffer();try{await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));return true}catch(e){return false}}
+async function works(k){const r=await fetch('data/m.bin',{cache:'no-store'});if(!r.ok)throw r.status;const b=await r.arrayBuffer();try{await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12));return true}catch(e){return false}}
 async function go(){await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;location.replace('view/'+location.hash)}
 const can='serviceWorker' in navigator&&window.crypto&&crypto.subtle;
 if(!can)$('m').textContent='Please open this link in Chrome or Safari';
@@ -14,6 +14,6 @@ else get().then(async k=>{if(k&&await works(k))go()}).catch(()=>{});
 $('f').onsubmit=async e=>{e.preventDefault();if(!can)return;$('b').disabled=true;$('m').textContent='';
  try{const raw=await crypto.subtle.importKey('raw',new TextEncoder().encode($('p').value.trim().toLowerCase()),'PBKDF2',false,['deriveKey']);
  const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(SALT),iterations:IT},raw,{name:'AES-GCM',length:256},false,['decrypt']);
- if(await works(k)){await put(k);await go();return}$('m').textContent='That passcode is not right'}catch(x){$('m').textContent='Could not open. Please try Chrome or Safari'}
+ if(await works(k)){await put(k);await go();return}$('m').textContent='That passcode is not right. Refresh this page and try once more'}catch(x){$('m').textContent='Could not load the preview. Refresh this page and try again'}
  $('b').disabled=false};
 </script></body></html>
