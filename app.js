@@ -42,14 +42,14 @@ function tell(h){stories.forEach(t=>{const r=t.el.getBoundingClientRect();if(r.b
 
 /* building: one room for each range. Scrolling takes the camera into the first room, then it slides from room to room, always to the one next door. A click zooms right into the room and then opens that range's own page */
 const build=$('#building'),stage=$('#stage'),lerp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>v*v*(3-2*v);let open=null,reelTo=()=>{},roomAt=()=>null;
-if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let past=false,lit=-2,cam=null,raf=0,pt=0,at=0,dip=0,g=0,box={},vel={};
- const run=r=>r.height-innerHeight*(1+TAIL);
+if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let goal=null,quick=0,past=false,lit=-2,cam=null,raf=0,pt=0,at=0,dip=0,g=0,box={},vel={};
+ /* the pinned screen keeps one height, also when a phone hides its address bar */const hold=stage.closest('.hold'),run=r=>r.height-hold.offsetHeight*(1+TAIL);
  const size=()=>{const W=stage.offsetWidth,H=stage.offsetHeight,p=phone(),big=(p?.94:.56)*W/(M[0].w/100);/* the building is laid out at the size it has when the camera is inside a room, and made smaller for the view from outside: photos are never enlarged, so they stay sharp */scene.style.width=big+'px';box={row:names[0].parentNode.offsetHeight,sw:big,sh:big*.5625,x:scene.offsetLeft,y:scene.offsetTop,W,H,p,out:(p?1.28*W:Math.min(.76*W,(H-32)*1.72))/big}};size();
  /* where the camera should be: x and y are the point in the picture it looks at, s is how close. at = the room (2.5 is halfway from the third to the fourth), g = 0 outside, 1 inside */
  const aim=()=>{const{sw,sh,x,y,W,H,p}=box,o={x:50,y:50,s:box.out,px:x,py:y,a:at};if(calm)return o;if(open!==null){const m=M[open];return{x:m.x,y:m.y,s:Math.max(W/(sw*m.w/100),(p?.62:1)*H/(sw*m.w/100/1.95))*1.02,a:open,px:W/2,py:H/2}}const v=at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=g,s=box.out,/* between two rooms the camera pulls back a little, moves across, and goes in again. Further for the long move to the next floor */back=dip*(Math.abs(q.x-m.x)>30?.52:.32)*z;
   return{x:50+(m.x+(q.x-m.x)*u-50)*z,y:50+(m.y+(q.y-m.y)*u-50)*z,s:Math.pow(s,1-z)*(1-back),a:at,px:x+((p?W*.5:W*.655)-x)*z,py:y+((p?H*.33:H*.5)-y)*z}};
  const put=c=>{const{sw,sh,x,y}=box;reel.style.transform=`translateY(${(-c.a*box.row).toFixed(2)}px)`;scene.style.transform=`translate(-50%,-50%) translate(${(c.px-x-(c.x/100-.5)*sw*c.s).toFixed(2)}px,${(c.py-y-(c.y/100-.5)*sh*c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`};
- const fly=t=>{raf=0;const dt=Math.min(.05,(t-pt)/1000),W=7.5,ex=Math.exp(-W*dt);pt=t;const o=aim();let far=0;/* a soft spring: it speeds up and slows down gently, never jumps */for(const i in o){const d=cam[i]-o[i],v=vel[i]||0,j=(v+W*d)*dt,w=i==='x'||i==='y'?8:i==='s'||i==='a'?300:1;vel[i]=(v-W*j)*ex;cam[i]=o[i]+(d+j)*ex;far=Math.max(far,Math.abs(cam[i]-o[i])*w,Math.abs(vel[i])*w*.05)}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
+ const fly=t=>{raf=0;const dt=Math.min(.05,(t-pt)/1000),W=goal!=null||quick>t?12:7.5,ex=Math.exp(-W*dt);pt=t;const o=aim();let far=0;/* a soft spring: it speeds up and slows down gently, never jumps */for(const i in o){const d=cam[i]-o[i],v=vel[i]||0,j=(v+W*d)*dt,w=i==='x'||i==='y'?8:i==='s'||i==='a'?300:1;vel[i]=(v-W*j)*ex;cam[i]=o[i]+(d+j)*ex;far=Math.max(far,Math.abs(cam[i]-o[i])*w,Math.abs(vel[i])*w*.05)}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
  const place=cut=>{if(!cam||calm||cut===true){vel={};cam=aim();return put(cam)}if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(fly)}};
  const light=i=>{if(i===lit)return;lit=i;scene.classList.toggle('deep',i>=0&&!calm);rooms.forEach(e=>e.classList.toggle('on',+e.dataset.i===i));names.forEach((e,j)=>e.classList.toggle('on',j===(i<0?past?n-1:0:i)))};
  roomAt=()=>{const e=names[lit<0?past?n-1:0:lit];return open===null&&e?e.querySelector('b').getBoundingClientRect():null};
@@ -67,11 +67,21 @@ if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#
  names.forEach((e,i)=>{e.onclick=v=>press(i,v);e.onfocus=()=>{if(open===null&&i!==lit&&e.matches(':focus-visible')){const r=build.getBoundingClientRect();scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'auto'})}}});
  hop.onclick=e=>{e.preventDefault();leap(()=>scrollY+world.getBoundingClientRect().top)};
  addEventListener('resize',()=>{size();place(true)});addEventListener('load',()=>{size();place(true)});
- reelTo=()=>{const h=innerHeight,r=build.getBoundingClientRect();if(r.bottom<0||r.top>h)return;const q=-r.top;
+ reelTo=()=>{const h=hold.offsetHeight,r=build.getBoundingClientRect();if(r.bottom<0||r.top>h)return;const q=-r.top;
   if(!calm){const p=smooth(cl(-q/(h*.95))),x=cl((q-run(r))/(h*TAIL)),e=x*x*(3-2*x);
    pan.style.transform=p||x?`scale(${((1+p*.9)*(1-e*.97)).toFixed(4)})`:'';pan.style.transformOrigin=phone()?'50% 46%':'63.5% 52%';pan.style.opacity=(1-cl((x-.72)/.28)).toFixed(3);side.style.opacity=x?(1-cl(x*2.4)).toFixed(3):''}
   const w=q/run(r)*ALL-IN,f=lerp(w-.5,0,n-1),k=Math.floor(f),u=f-k,t=cl((u-.1)/.8),e=t*t*t*(t*(t*6-15)+10);at=k+e;dip=Math.pow(Math.sin(Math.PI*t),2);g=smooth(cl((w+.75)/.8))*(1-smooth(cl((w-n+.05)/.65)));
-  hop.classList.toggle('on',q>-h*.2&&w<n-.4&&open===null);past=w>=n;light(calm?lerp(Math.floor(w),0,n-1):w<-.3||past?-1:Math.min(n-1,Math.round(at)));if(open===null)place()};put(cam=aim())}
+  hop.classList.toggle('on',q>-h*.2&&w<n-.4&&open===null);past=w>=n;light(calm?lerp(Math.floor(w),0,n-1):goal!=null?goal:w<-.3||past?-1:Math.min(n-1,Math.round(at)));if(open===null)place()};put(cam=aim());
+ /* one scroll, one room. A turn of the wheel or a push on the trackpad goes straight to the next stop: the whole building, each room, then the next section. Name and picture move together. Phones do the same with snap points in move.css */
+ if(!calm){let run2=0,last=0,size0=0,free=true;const top=()=>build.getBoundingClientRect(),stops=r=>[0,...names.map((e,i)=>run(r)*(i+.5+IN)/ALL),$('#world').getBoundingClientRect().top-r.top],stay=e=>{if(e.cancelable)e.preventDefault();last=e.timeStamp;size0=Math.abs(e.deltaY)};
+  const glide=(k,S,q0)=>{const y0=scrollY-q0,q1=S[k],room=k>1&&k<=n&&Math.abs(q1-q0)<S[2]-S[1]+4,ms=k>n?1250:k===0||k===1?850:720,t0=performance.now();goal=k>=1&&k<=n?k-1:null;free=false;document.documentElement.style.scrollSnapType='none';addEventListener('wheel',stay,{passive:false});
+   const go=t=>{const p=cl((t-t0)/ms),e=room?p<1?.1+.8*(1-Math.pow(1-p,1.35)):1:smooth(p);scrollTo({top:y0+q0+(q1-q0)*e,behavior:'instant'});if(p<1)run2=requestAnimationFrame(go);else{run2=0;goal=null;document.documentElement.style.scrollSnapType='';quick=t+600;reelTo();/* the push of a trackpad fades out before the next one counts */const calmDown=()=>{if(performance.now()-last>90||performance.now()-t0>ms+650){removeEventListener('wheel',stay);free=true}else setTimeout(calmDown,40)};calmDown()}};run2=requestAnimationFrame(go)};
+  const step=d=>{const r=top(),h=innerHeight,q=-r.top,S=stops(r);if(open!==null||document.body.classList.contains('menu')||(d>0?q<-h*.3||q>=S[n+1]-4:q<=4||q>S[n+1]+12))return false;const k=d>0?S.findIndex(s=>s>q+6):S.findLastIndex(s=>s<q-6);if(k<0)return false;glide(k,S,q);return true};
+  const turn=e=>{if(!free||e.ctrlKey||e.shiftKey||!e.cancelable||Math.abs(e.deltaY)<2||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;const a=Math.abs(e.deltaY),fresh=e.timeStamp-last>140||a>size0*1.2+2||a>=90&&a===size0;last=e.timeStamp;size0=a;if(!fresh){const q=-top().top;if(q>4&&q<stops(top())[n]+4)e.preventDefault();return}if(step(e.deltaY))e.preventDefault()};[build,$('#world')].forEach(b=>b.addEventListener('wheel',turn,{passive:false}));
+  /* phones: one swipe also leaves the last room */let ty=0,tq=-1;build.addEventListener('touchstart',e=>{ty=e.touches[0].clientY;tq=-top().top},{passive:true});build.addEventListener('touchend',e=>{const S=stops(top());if(free&&open===null&&Math.abs(tq-S[n])<14&&ty-e.changedTouches[0].clientY>36)glide(n+1,S,-top().top)},{passive:true});
+  addEventListener('keydown',e=>{const d={ArrowDown:1,PageDown:1,' ':e.shiftKey?-1:1,ArrowUp:-1,PageUp:-1}[e.key];if(!d||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select,button,[contenteditable]'))return;const q=-top().top;if(q<-4)return;if(!free||step(d))e.preventDefault()});
+  /* stopped between two rooms, by the scroll bar for example: go to the nearest */
+  addEventListener('scrollend',()=>{if(!free||matchMedia('(pointer:coarse)').matches)return;setTimeout(()=>{const r=top(),q=-r.top,S=stops(r);if(!free||open!==null||q<6||q>S[n]+(S[2]-S[1])*.4)return;let k=0;S.forEach((s,i)=>{if(Math.abs(s-q)<Math.abs(S[k]-q))k=i});if(Math.abs(S[k]-q)>3)glide(k,S,q)},140)})}}
 /* a jump past a long section: the page fades across instead of racing through it */
 function leap(to){const go=()=>scrollTo({top:to(),behavior:'instant'});if(document.startViewTransition&&!calm)document.startViewTransition(()=>{go();return new Promise(r=>setTimeout(r,60))});else go()}
 {const a=$('#skip0');if(a)a.onclick=e=>{e.preventDefault();leap(()=>scrollY+build.getBoundingClientRect().top)}}
@@ -202,6 +212,15 @@ if(form){const need=new URLSearchParams(location.search).get('need');if(need){co
 const gm=$('#gmore');if(gm)gm.onclick=()=>{const l=$$('[data-more]');l.forEach(x=>x.hidden=false);gm.remove();l[0].focus()};
 const fun=$('#fun');if(fun){const f=[...fun.querySelectorAll('div')];let i=0;$('#funnext').onclick=()=>{f[i].hidden=true;i=(i+1)%f.length;f[i].hidden=false}}
 
+/* music: one piece while the hero is on screen, another with the globe, silence everywhere else. Browsers allow sound only after a click, tap or key, so it starts at the first one. The button turns it off and that is remembered */
+{const b=$('#sound'),home=$('#home');if(b&&home&&world){let ac=null,want=true,now='';const g={},LOUD={hero:.55,world:.42};try{want=localStorage.sound!=='0'}catch(e){}
+ const where=()=>{const h=innerHeight,r=world.getBoundingClientRect();return home.getBoundingClientRect().bottom>h*.45&&scrollY<h*.9?'hero':r.top<h*.55&&r.bottom>h*.45?'world':''};
+ const load=k=>{if(g[k])return;const v=ac.createGain();v.gain.value=0;v.connect(ac.destination);g[k]=v;fetch(ROOT+(k==='hero'?'img/music-hero.m4a':'img/music-world.m4a')).then(r=>r.arrayBuffer()).then(d=>ac.decodeAudioData(d)).then(d=>{const s=ac.createBufferSource(),L=+b.dataset[k];s.buffer=d;s.loop=true;s.loopStart=.1;s.loopEnd=.1+L;s.connect(v);v.src=s;mix()}).catch(()=>{delete g[k]})};
+ const mix=()=>{now=where();b.classList.toggle('on',!!now);b.classList.toggle('up',now==='world');const live=ac&&ac.state==='running'&&want&&!document.hidden;b.classList.toggle('play',!!(live&&now));b.setAttribute('aria-pressed',!!live);if(!ac)return;if(live&&now)load(now);
+  for(const k in g){const v=g[k],to=live&&k===now?LOUD[k]:0;if(to&&v.src&&!v.went){v.went=1;v.src.start(0,.2)}if(v.to!==to){v.to=to;v.gain.cancelScheduledValues(ac.currentTime);v.gain.setTargetAtTime(to,ac.currentTime,to?.5:.35)}}};
+ const wake=()=>{if(!want)return;if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A;ac.onstatechange=mix}ac.resume().then(()=>{if(ac.state==='running')KEYS.forEach(k=>removeEventListener(k,first,true));mix()}).catch(()=>{})},KEYS=['pointerup','touchend','click','keydown'],first=e=>{if(!e.target.closest||!e.target.closest('#sound'))wake()};KEYS.forEach(k=>addEventListener(k,first,true));
+ b.onclick=()=>{const playing=ac&&ac.state==='running'&&want;want=!playing;try{localStorage.sound=want?'1':'0'}catch(e){}if(want)wake();mix()};
+ document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():want&&ac.resume();mix()});addEventListener('scroll',()=>{if(where()!==now)mix()},{passive:true});mix()}}
 /* the film at the top. It is shown only once it is really playing. If a browser holds it back, it is tried again at the first touch or scroll, and until then its first frame is shown */
 const film=$('#film');if(film&&!calm&&!(phone()&&film.parentNode.querySelector('picture'))){let seen=true;film.muted=true;film.src=phone()&&film.dataset.small||film.dataset.src;
  const go=()=>{const on=seen&&!document.hidden;if(on&&film.paused)film.play().catch(()=>{});else if(!on&&!film.paused)film.pause()};
@@ -352,9 +371,87 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  tp.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();q.value='';open(a.hash.slice(1),true)};
  bk.onclick=()=>{q.value='';history.pushState(null,'',location.pathname);home()};addEventListener('popstate',read);
  q.oninput=()=>{const t=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!t.length)return read();let k=0;cats.forEach(c=>{let m=0;c.querySelectorAll('details').forEach(d=>{const hit=t.every(x=>d.textContent.toLowerCase().includes(x));d.hidden=!hit;d.open=false;m+=hit});c.hidden=!m;k+=m});no.hidden=!!k;tp.hidden=true;v.hidden=false};read()}}
+/* ---------- the scanner on laptops: a real 3D model with light, shadow and ink outlines, drawn live (WebGL 2, no library). home.js moves the camera. If a browser has no WebGL 2, home.js draws the plain line version ---------- */
+const model3d=cv=>{const g=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'high-performance',failIfMajorPerformanceCaveat:true});if(!g)return null;
+ const VS=`#version 300 es
+ in vec3 p;in vec3 n;uniform float rot,mir,hull;uniform vec3 off;uniform vec4 C;uniform vec3 D;uniform vec2 R;out vec3 P,N,L;
+ void main(){L=p;float a=cos(rot),b=sin(rot);vec3 q=vec3(p.x*a-p.y*b,p.x*b+p.y*a,p.z)+off;vec3 m=vec3(n.x*a-n.y*b,n.x*b+n.y*a,n.z);P=q;N=m;if(mir>.5){q.y=-5.5-q.y;m.y=-m.y;}
+ float z=q.z-1.,X=q.x*C.x+z*C.y,Z=z*C.x-q.x*C.y+1.-D.z;vec4 c=vec4((D.x/R.x*2.-1.)*Z+2.*C.w*X/R.x,(1.-2.*D.y/R.y)*Z+2.*C.w*(q.y-C.z)/R.y,(Z*40.05-4.)/39.95,Z);
+ if(hull>0.){vec2 e=vec2(m.x*C.x+m.z*C.y,m.y);c.xy+=e/max(length(e),.25)*hull*2./R*max(Z,.0);}gl_Position=c;}`;
+ const FS=`#version 300 es
+ precision highp float;in vec3 P,N,L;uniform int k;uniform float t,born,fade,mir;uniform vec4 col;uniform vec4 C;uniform vec3 D;out vec4 o;
+ float ln(float d,float w){float f=fwidth(d);return 1.-smoothstep(w*f,(w+1.)*f,abs(d));}
+ float box(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
+ void main(){vec3 ink=vec3(.106,.184,.357),cy=vec3(0.,.67,.86);
+ if(k==3){o=vec4(col.rgb*col.a,col.a)*fade;return;}
+ if(k==5){float e=smoothstep(.24,.42,born*1.5-(P.y+2.75)/5.6*.9);float a=.88*e*(mir>.5?.0:1.);o=vec4(ink*a,a)*fade;return;}
+ if(k==4){vec2 q=P.xz;float s=.42*exp(-pow(max(0.,box(q-vec2(0.,1.2),vec2(2.5,1.15),.3)),1.)*1.7)+.34*exp(-max(0.,box(q-vec2(0.,-2.9),vec2(.42,1.05),.2))*3.2)+.13*exp(-max(0.,box(q-vec2(.5,-2.),vec2(.6,2.4),.3))*1.6);
+  vec2 c=abs(fract(q/.9)-.5)*.9;float dd=length(q/.9-floor(q/.9)-.5)*.9,f=fwidth(dd),dt=(1.-smoothstep(.022,.022+f*1.4,dd))*.42*smoothstep(11.,3.,length(q-vec2(0.,-1.)));
+  float a=s*.62*born;vec3 h=vec3(.36,.46,.68);o=(vec4(h*a,a)+vec4(vec3(.15,.41,1.)*dt,dt)*born*(1.-a))*fade;return;}
+ vec3 n=normalize(N);float ca=C.x,sa=C.y;vec3 eye=vec3(-(D.z-1.)*sa,C.z,(D.z-1.)*ca+1.);vec3 v=normalize(eye-P);
+ float r=length(P.xy);bool gan=k==0,tun=gan&&r<1.03&&P.z>.4;
+ vec3 key=normalize(vec3(-.62,.78,-.72)),fil=normalize(vec3(.9,.15,-.5));float d=max(dot(n,key),0.),wr=max((dot(n,key)+.35)/1.35,0.),fl=max(dot(n,fil),0.),up=n.y*.5+.5;
+ vec3 alb=k==2?vec3(.36,.47,.68):vec3(.97,.98,1.);
+ /* soft shade where parts meet: under the table on the front, along the floor, inside the funnel */
+ float ao=1.;if(gan){float u=smoothstep(.95,.35,abs(P.x+.16))*smoothstep(-.55,-.8,P.y)*smoothstep(-2.9,-1.,P.y);ao*=1.-.3*u*step(.99,r);ao*=1.-.24*smoothstep(1.5,1.02,r)*step(P.z,.8);ao*=mix(.8,1.,smoothstep(-2.75,-2.1,P.y));}
+ else{ao*=mix(.62,1.,smoothstep(-2.75,-1.9,P.y));if(P.y<-.8)ao*=mix(.7,1.,smoothstep(.0,.55,-.8-P.y));ao*=mix(1.,.8,smoothstep(-.6,.6,P.z));}
+ float sh=(.5+.2*up+.52*wr*(.45+.55*d)+.12*fl)*ao;vec3 c=alb*mix(vec3(.50,.60,.80),vec3(1.02,1.02,1.02),clamp(sh*1.02-.12,0.,1.));
+ vec3 hf=normalize(key+v);c+=pow(max(dot(n,hf),0.),k==2?26.:58.)*(k==2?.14:.36)*ao;float fr=pow(1.-max(dot(n,v),0.),3.);c=mix(c,vec3(.62,.8,1.),fr*.42);
+ float lines=0.;vec3 em=vec3(0.);float ea=0.;
+ if(tun){float g=smoothstep(.4,4.,P.z);c=mix(c,vec3(.90,.97,1.),.35+.6*g);float w=fract((P.z+t*.35)*1.2)-.5;lines=.22*ln(fract(P.z*2.4)-.5,.6);ea=.75*ln(w/1.2,1.2)*(1.-g*.5);}
+ else if(gan){float an=atan(P.y,P.x);if(n.z<-.25){lines=max(.5*ln(r-1.53,.5),.38*ln(r-2.32,.4)*step(-1.9,P.y));
+   float th=an*60./3.14159265;if(r>2.33&&r<2.41&&P.y>-1.9)lines=max(lines,.4*ln(fract(th)-.5,.4));
+   ea=.9*(1.-smoothstep(.022,.03,abs(r-1.44)));
+   for(int i=0;i<2;i++){float s=i==0?-1.:1.;vec2 q=P.xy-vec2(s*1.99,-1.28);float b=box(q,vec2(.3,.21),.05);if(b<0.){float sc=box(q-vec2(0.,.04),vec2(.25,.12),.025);c=mix(c*.93,vec3(.10,.19,.38),1.-smoothstep(0.,.008,sc));if(sc<0.){float x=q.x/.25,y=0.,u=fract(x*1.1+t*.45);y=.06*exp(-pow((u-.5)*26.,2.))-.03*exp(-pow((u-.57)*30.,2.));ea=max(ea,ln(q.y-.03-y,.9)*step(abs(x),.9));}
+     for(int j=0;j<4;j++){float l=length(q-vec2(-.15+.1*float(j),-.145));if(l<.022)ea=max(ea,.7);}}lines=max(lines,.7*ln(b,.5));}
+   lines=max(lines,.35*ln(P.y+2.05,.4)*step(1.0,abs(P.x)));}
+  else if(abs(n.x)>.5||n.y>.4){lines=max(lines,.42*ln(P.z-1.28,.5));for(int j=0;j<7;j++)if(n.x*n.x>.6)lines=max(lines,.5*ln(P.y+1.6+.09*float(j),.5)*step(1.5,P.z)*step(P.z,2.));}}
+ else if(k==1){lines=max(lines,.3*ln(fract((P.y+1.2)*5.)-.5,.4)*step(P.y,-1.25)*step(-2.45,P.y));}
+ else if(k==2){lines=max(lines,.35*ln(abs(P.x)-.33,.4)*step(.5,n.y));float sw=-4.2+(sin(t*.8)*.5+.5)*3.9;ea=max(ea,smoothstep(.035,.012,abs(P.z-sw)));}
+ /* pencil strokes in the shaded parts: they stay on the machine when it turns */
+ float ht=dot(P,vec3(.78,1.,.62))*15.,hv=ln(fract(ht)-.5,.35)*smoothstep(.66,.34,sh)*(tun?0.:1.);lines=max(lines,hv*.3);
+ c=mix(c,ink,lines);c=mix(c,cy*1.12,ea);
+ /* it arrives as a drawing, from the floor up, and the light follows */
+ float h=(P.y+2.75)/5.6,front=born*1.5-h*.9,body=smoothstep(.2,.42,front),pen=smoothstep(0.,.12,front),edge=smoothstep(.09,.0,abs(front-.3))*step(born,.995);
+ float a=max(body,max(lines,ea)*pen);c=mix(mix(ink,cy,ea),c,body);c=mix(c,cy,edge*.55);if(mir>.5){a*=.17*smoothstep(1.5,0.,P.y+2.75);}
+ o=vec4(c*a,a)*fade;}`;
+ const sh=(ty,s)=>{const x=g.createShader(ty);g.shaderSource(x,s);g.compileShader(x);if(!g.getShaderParameter(x,g.COMPILE_STATUS)&&!g.isContextLost())console.warn('scanner',g.getShaderInfoLog(x));return x},pr=g.createProgram();
+ g.attachShader(pr,sh(g.VERTEX_SHADER,VS));g.attachShader(pr,sh(g.FRAGMENT_SHADER,FS));g.bindAttribLocation(pr,0,'p');g.bindAttribLocation(pr,1,'n');g.linkProgram(pr);if(!g.getProgramParameter(pr,g.LINK_STATUS))return null;g.useProgram(pr);
+ const U={};for(const n of['rot','mir','hull','off','C','D','R','k','t','born','fade','col'])U[n]=g.getUniformLocation(pr,n);
+ const mesh=(v,ix)=>{const a=g.createVertexArray();g.bindVertexArray(a);g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array(v),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,3,g.FLOAT,false,24,0);g.enableVertexAttribArray(1);g.vertexAttribPointer(1,3,g.FLOAT,false,24,12);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint32Array(ix),g.STATIC_DRAW);return{a,n:ix.length}};
+ /* a skin over a grid of points. Normals come from the neighbours */
+ const skin=(f,nu,nv,wrap,flip)=>{const v=[],ix=[],e=1e-3;for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,w=j/nv,p=f(u,w),a=f(u+(wrap||u<1-e?e:0),w),a0=f(u-(wrap||u>e?e:0),w),b=f(u,Math.min(1,w+e)),b0=f(u,Math.max(0,w-e)),x=a.map((q,k)=>q-a0[k]),y=b.map((q,k)=>q-b0[k]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];const l=Math.hypot(...n)||1;n=n.map(q=>q/l*(flip?-1:1));v.push(...p,...n)}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=i*(nv+1)+j,b=a+nv+1;flip?ix.push(a,a+1,b,b,a+1,b+1):ix.push(a,b,a+1,b,b+1,a+1)}return mesh(v,ix)};
+ const T=Math.PI*2,outer=a=>{const c=Math.abs(Math.cos(a)),s=Math.sin(a);return s>=0?2.6:1/Math.pow(Math.pow(c/2.6,14)+Math.pow(-s/2.75,14),1/14)};
+ /* the cabinet: one skin from inside the tunnel, over the rounded front, round the side to the back */
+ const cut=R=>{const q=[];for(let i=0;i<=6;i++)q.push([1,4.4-i/6*3.6]);for(let i=1;i<=10;i++){const a=i/10*Math.PI/2;q.push([1.46-.46*Math.cos(a),.8-.78*Math.sin(a)])}for(let i=1;i<=10;i++){const s=i/10;q.push([1.46+(R-.32-1.46)*s,.02+.2*s*s])}for(let i=1;i<=10;i++){const a=i/10*Math.PI/2;q.push([R-.32+.32*Math.sin(a),.62-.4*Math.cos(a)])}for(let i=1;i<=4;i++)q.push([R,.62+i/4*1.35]);for(let i=1;i<=7;i++){const a=i/7*Math.PI/2;q.push([R-.3+.3*Math.cos(a),1.97+.33*Math.sin(a)])}q.push([1.02,2.3]);return q};
+ const NP=cut(2.6).length-1,cab=skin((u,w)=>{const a=u*T-Math.PI/2,q=cut(outer(a)),x=Math.min(NP-1e-6,w*NP),i=Math.floor(x),m=x-i,r=q[i][0]+(q[i+1][0]-q[i][0])*m;return[Math.cos(a)*r,Math.sin(a)*r,q[i][1]+(q[i+1][1]-q[i][1])*m]},220,NP,true,false);
+ /* a box with round edges */
+ const rbox=(c,h,r,n=12)=>{const v=[],ix=[];for(let f=0;f<6;f++){const ax=f>>1,s=f&1?1:-1,b=v.length/6;for(let i=0;i<=n;i++)for(let j=0;j<=n;j++){const e=(t,H)=>{/* points gather at the round corners */const q=t/n,k=.36;return q<k?-H+r*(1-Math.cos(q/k*Math.PI/2)):q>1-k?H-r*(1-Math.cos((1-q)/k*Math.PI/2)):-H+r+(2*H-2*r)*(q-k)/(1-2*k)},p=[0,0,0];p[ax]=s*h[ax];p[(ax+1)%3]=e(i,h[(ax+1)%3]);p[(ax+2)%3]=e(j,h[(ax+2)%3]);const q=p.map((x,k)=>Math.max(-h[k]+r,Math.min(h[k]-r,x)));let d=p.map((x,k)=>x-q[k]);const l=Math.hypot(...d)||1;d=d.map(x=>x/l);v.push(...q.map((x,k)=>x+d[k]*r+c[k]),...d)}
+   for(let i=0;i<n;i++)for(let j=0;j<n;j++){const a=b+i*(n+1)+j,d=a+n+1;s>0?ix.push(a,d,a+1,d,d+1,a+1):ix.push(a,a+1,d,d,a+1,d+1)}}return mesh(v,ix)};
+ const bodies=[[rbox([0,-.69,-1.25],[.5,.09,3.5],.085,16),1],[rbox([0,-.575,-1.2],[.42,.05,3.36],.05,16),2],[rbox([0,-.5,-.35],[.27,.07,.26],.069,14),2],[rbox([0,-.96,-2.9],[.46,.19,1.55],.12,14),1],[rbox([0,-1.86,-2.9],[.33,.78,1.02],.14,14),1],[rbox([0,-2.66,-2.9],[.5,.1,1.3],.09,14),1]];
+ const flat=(L)=>{const v=[],ix=[];for(const[a,b,c,d]of L){const i=v.length/6;for(const p of[a,b,c,d])v.push(p[0],p[1],p[2]||0,0,0,-1);ix.push(i,i+1,i+2,i,i+2,i+3)}return mesh(v,ix)},pt=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r];
+ const band=(r0,r1,a,b,n=60)=>[...Array(n)].map((e,i)=>{const x=a+(b-a)*i/n,y=a+(b-a)*(i+1)/n;return[pt(r0,x),pt(r1,x),pt(r1,y),pt(r0,y)]}),tick=(r0,r1,w,a,b,n)=>[...Array(n+1)].map((e,i)=>{const x=a+(b-a)*i/n;return[pt(r0,x-w/r0),pt(r1,x-w/r1),pt(r1,x+w/r1),pt(r0,x+w/r0)]});
+ const PI=Math.PI,det=[flat([...band(1.985,2.015,PI-.82,PI+.82),...band(2.2,2.212,PI-.82,PI+.82)]),flat(tick(2.015,2.2,.004,PI-.82,PI+.82,40)),flat(band(2.015,2.2,PI-.82,PI+.82))],fan=flat([...Array(24)].map((e,i)=>{const a=PI-.82+1.64*i/24,b=PI-.82+1.64*(i+1)/24;return[[1.84,0],pt(1.985,a),pt(1.985,b),[1.84,0]]})),rays=flat([...Array(13)].map((e,i)=>{const a=pt(1.985,PI-.82+1.64*i/12),dx=a[0]-1.84,dy=a[1],l=Math.hypot(dx,dy),nx=-dy/l*.0035,ny=dx/l*.0035;return[[1.84-nx,-ny],[a[0]-nx,a[1]-ny],[a[0]+nx,a[1]+ny],[1.84+nx,ny]]})),tube=rbox([2.03,0,0],[.19,.27,.09],.07,12);
+ const side=(...a)=>[0,PI].flatMap(o=>a.flatMap(f=>f(o))),hud=[flat(side(o=>band(3.0,3.022,o-.42,o+.34))),flat(side(o=>band(3.15,3.158,o-.2,o+.52),o=>tick(3.3,3.4,.006,o-.5,o+.5,14))),flat(side(o=>band(3.66,3.673,o-.3,o+.12)))],floor=mesh([-14,-2.75,-9,0,1,0,14,-2.75,-9,0,1,0,14,-2.75,9,0,1,0,-14,-2.75,9,0,1,0],[0,1,2,0,2,3]);
+ g.frontFace(g.CW);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);let W=0,H=0,K=1,dead=false;cv.addEventListener('webglcontextlost',e=>{e.preventDefault();dead=true});
+ const put=(m,k)=>{g.uniform1i(U.k,k);g.bindVertexArray(m.a);g.drawElements(g.TRIANGLES,m.n,g.UNSIGNED_INT,0)},lit=(m,r,z,c,a)=>{g.uniform1f(U.rot,r);g.uniform3f(U.off,0,0,z);g.uniform4f(U.col,...c,a);put(m,3)};
+ let less=1;return{ok:()=>!dead,/* too slow on this computer: first fewer pixels, then the plain line drawing */ease(){if(less===1){less=.55;this.size(W,H,K)}else{dead=true;cv.style.display='none'}},size(w,h,q){W=w;H=h;K=q;const k=q*less;cv.width=W*k;cv.height=H*k;cv.style.width=W+'px';cv.style.height=H+'px'},
+  draw(cam,t,turn,born,fade){if(dead)return;g.viewport(0,0,cv.width,cv.height);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);if(fade<=0)return;
+   g.uniform4f(U.C,cam.c,cam.s,cam.h,cam.f);g.uniform3f(U.D,cam.x,cam.y,cam.z);g.uniform2f(U.R,W,H);g.uniform1f(U.t,t);g.uniform1f(U.born,born);g.uniform1f(U.fade,fade);g.uniform1f(U.hull,0);g.uniform1f(U.rot,0);g.uniform3f(U.off,0,0,0);
+   const all=()=>{put(cab,0);bodies.forEach(([m,k])=>put(m,k))};
+   /* the shine on the floor, then the floor with its shadows, then the machine */
+   g.enable(g.DEPTH_TEST);g.depthMask(true);if(cam.z<-3){g.uniform1f(U.mir,1);all();g.uniform1f(U.mir,0);g.clear(g.DEPTH_BUFFER_BIT)}g.uniform1f(U.mir,0);g.disable(g.DEPTH_TEST);put(floor,4);g.enable(g.DEPTH_TEST);
+   /* ink outline: the same shapes a little bigger, seen from behind */
+   g.enable(g.CULL_FACE);g.cullFace(g.FRONT);g.uniform1f(U.hull,1.5);put(cab,5);bodies.forEach(([m])=>put(m,5));g.uniform1f(U.hull,0);g.disable(g.CULL_FACE);all();
+   /* the turning tube, detector and beam, floating just in front, and the open arcs at the sides */
+   const a=smooth(cl((born-.55)/.4)),B=[.15,.41,1],Y=[0,.67,.84],I=[.106,.184,.357];g.depthMask(false);
+   lit(fan,turn,-.1,Y,.13*a);lit(rays,turn,-.1,Y,.34*a);lit(det[2],turn,-.12,B,.14*a);lit(det[1],turn,-.12,B,.6*a);lit(det[0],turn,-.12,B,1*a);
+   g.depthMask(true);g.uniform1f(U.rot,turn);g.uniform3f(U.off,0,0,-.12);if(a>.5){g.enable(g.CULL_FACE);g.uniform1f(U.hull,1.5);put(tube,5);g.uniform1f(U.hull,0);g.disable(g.CULL_FACE);put(tube,2)}g.depthMask(false);
+   const s1=Math.sin(t*.35)*.16,s2=Math.sin(t*.27+1)*.2;lit(hud[0],s1,-.2,B,.8*a);lit(hud[1],-s2,-.5,I,.4*a);lit(hud[2],s2,-1.1,Y,.7*a);g.depthMask(true)}}};
 /* ---------- 25 Dec 2026, joined last: the scanner you fly through, the airport board beside the globe, and the wall of products on About ---------- */
 /* the drawn scanner: a CT scanner in live 3D lines. The tube and the detector really face each other and turn, as they do inside the machine. On phones the same lines turn on top of the picture */
-const scanner=(cv,label)=>{const c=cv.getContext('2d'),T=Math.PI*2,INK='27,47,91',BLU='38,104,255',CY='0,170,214',dots=[...Array(110)].map((e,i)=>[i*2.39996,(i*.6180339)%1,.94+(i%5)*.012]);
+const scanner=(cv,label,gl)=>{const c=cv.getContext('2d'),T=Math.PI*2,INK='27,47,91',BLU='38,104,255',CY='0,170,214',dots=[...Array(110)].map((e,i)=>[i*2.39996,(i*.6180339)%1,.94+(i%5)*.012]);
  let W=0,H=0,k=1,cam={},flat=null;
  const at=(x,y,z)=>{if(flat)return[flat.x+x*flat.r,flat.y-y*flat.r,1];const q=z-1,X=x*cam.c+q*cam.s,Z=q*cam.c-x*cam.s+1-cam.z;return Z<.07?null:[cam.x+X*cam.f/Z,cam.y-(y-cam.h)*cam.f/Z,Z]};
  const path=(p,shut)=>{let on=false;for(const v of p){const q=at(...v);if(!q){on=false;continue}on?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);on=true}if(shut&&on)c.closePath()};
@@ -371,12 +468,14 @@ const scanner=(cv,label)=>{const c=cv.getContext('2d'),T=Math.PI*2,INK='27,47,91
   glow(det,BLU,.95*a,2.2);ink(arc(2.2,z,t+g-.82,t+g+.82,40),BLU,.7*a,1.2);c.beginPath();for(let i=0;i<=40;i++){const v=t+g-.82+1.64*i/40,p=at(Math.cos(v)*1.98,Math.sin(v)*1.98,z),q=at(Math.cos(v)*2.2,Math.sin(v)*2.2,z);if(p&&q){c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1])}}c.strokeStyle=`rgba(${BLU},${.55*a})`;c.lineWidth=1;c.stroke();
   const n=[-Math.sin(t),Math.cos(t)],o=[Math.cos(t),Math.sin(t)],b=[[1.84,-.13],[1.84,.13],[2.0,.3],[2.24,.3],[2.24,-.3],[2.0,-.3]].map(([r,s])=>[o[0]*r+n[0]*s,o[1]*r+n[1]*s,z]);fill(b,`rgba(${BLU},${.16*a})`);c.beginPath();path(b,true);c.strokeStyle=`rgba(${BLU},${.95*a})`;c.lineWidth=1.6;c.stroke();return[tx,det[0][1]>det[40][1]?det[2]:det[38]]};
  const tag=(p,x,y,s,right,a)=>{if(!p||a<=0)return;c.strokeStyle=`rgba(${INK},${.5*a})`;c.lineWidth=1;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(x+(right?-34:34),y);c.lineTo(x,y);c.stroke();c.beginPath();c.arc(p[0],p[1],3.2,0,T);c.fillStyle=`rgba(${BLU},${a})`;c.fill();c.fillStyle=`rgba(20,33,63,${a})`;c.font='400 16px Figtree,sans-serif';c.textAlign=right?'left':'right';c.textBaseline='middle';c.fillText(s,x+(right?9:-9),y)};
- return{size(w,h){W=w;H=h;k=Math.min(devicePixelRatio||1,w>900?1.5:2);cv.width=W*k;cv.height=H*k;cv.style.width=W+'px';cv.style.height=H+'px'},
+ return{size(w,h){W=w;H=h;k=Math.min(devicePixelRatio||1,w>900?1.5:2);cv.width=W*k;cv.height=H*k;cv.style.width=W+'px';cv.style.height=H+'px';if(gl)gl.size(W,H,k)},
   hole:()=>({x:W/2,y:H*.61}),
   /* e: 0 outside, 1 through the opening. t: seconds. tilt: a small turn that follows the mouse. born: 0 to 1 while it draws itself */
   draw(e,t,tilt,born,over){c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);flat=over;const a=smooth(cl(born*1.6)),turn=t*.62+e*3;c.lineCap='round';c.lineJoin='round';
    if(over){const f=over.a;ticks(2.42,.045,0,120,-t*.05,INK,.34*f);gear(turn,0,.85*f);glow(arc(1.1,0,-t*.9,-t*.9+1.5,40),CY,.9*f,2);glow(arc(1.1,0,-t*.9+g180,-t*.9+g180+.7,30),CY,.6*f,2);return}
    const z=-9+10.6*e,yaw=tilt*(1-e);cam={z,c:Math.cos(yaw),s:Math.sin(yaw),f:H*1.14,h:.62*(1-e)+.12*e,x:W/2};cam.y=H*(.61-.11*smooth(cl(e*1.6)))-(cam.h)*cam.f/Math.max(2.4,-z)*(z<-2.4?1:Math.max(0,1-(z+2.4)/2.4));c.globalAlpha=1-smooth(cl((e-.74)/.2));
+   if(gl&&gl.ok()){/* the model. It starts turned to the side so its depth shows, then faces you and you fly through */const face=1-smooth(cl(e/.42)),h=.95*(1-e)+.1*e,yw=(.56+tilt*1.3)*face;cam={z,c:Math.cos(yw),s:Math.sin(yw),f:H*1.17,h,x:W/2+H*.05*face};cam.y=H*(.585-.085*smooth(cl(e*1.6)))-h*cam.f/Math.max(3,1-z)*(z<-2?1:Math.max(0,1-(z+2)/2));const fd=1-smooth(cl((e-.76)/.2));gl.draw(cam,t,turn,born,fd);
+    if(label){const la=smooth(cl((born-.8)*5))*(1-cl(e*7)),R=H*.62,X=W/2,p=at(Math.cos(turn+Math.PI+.7)*2.1,Math.sin(turn+Math.PI+.7)*2.1,-.12),q=at(Math.cos(turn)*2.03,Math.sin(turn)*2.03,-.2),l=p&&q&&p[0]<q[0];c.globalAlpha=1;tag(l?p:q,X-R,H*.42,l?'Detector':'X-ray tube',false,la);tag(l?q:p,X+R,H*.42,l?'X-ray tube':'Detector',true,la);tag(at(-.42,-.55,-3.9),X-R,H*.64,'Patient table',false,la)}return}
    /* floor */for(let i=-12;i<=12;i++)for(let j=-5;j<=8;j++){const p=at(i*.9,-2.75,j*.9);if(!p)continue;const v=(1-Math.abs(i)/13)*(1-Math.abs(j-1)/9)*.5*a;if(v<.03||p[1]>H||p[0]<0||p[0]>W)continue;c.fillStyle=`rgba(${BLU},${v})`;c.fillRect(p[0]-1.1,p[1]-1.1,2.2,2.2)}
    /* cabinet */const back=body(2.4),front=body(0);fill(back,'rgba(235,243,255,.55)');ink(back,INK,.22*a,1,true);many(back.map((v,i)=>[v,front[i]]).filter((e,i)=>i%5===0),INK,.13*a);fill(front,'rgba(255,255,255,.8)',arc(1,0));
    const N=Math.ceil(81*smooth(cl(born*1.15)));ink(front.slice(0,N+1),INK,.75,1.7);if(born>.8)ink([...front.slice(80),front[0]],INK,.75*cl((born-.8)*6),1.7);
@@ -395,17 +494,17 @@ const scanner=(cv,label)=>{const c=cv.getContext('2d'),T=Math.PI*2,INK='27,47,91
    if(label){const la=smooth(cl((born-.75)*4))*(1-cl(e*7)),R=H*.5,X=W/2,p=at(...det),q=at(...tube),lft=p&&q&&p[0]<q[0];tag(lft?p:q,X-R,H*(lft?.4:.4),lft?'Detector':'X-ray tube',false,la);tag(lft?q:p,X+R,H*.4,lft?'X-ray tube':'Detector',true,la);tag(at(w*.86,y,A+1.1),X+R*.62,H*.9,'Patient table',true,la)}}}};
 const g180=Math.PI;
 /* the scanner: scrolling carries you into the bore, and you come out in the light where the words are */
-{const s=$('.bore');if(s&&!calm){const cv=$('#scan'),sc=scanner(cv,innerWidth>1100);let seen=false,tk=0,born=0,t0=0,mx=0,tl=0,E=0,K=1;s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h'),hint=s.querySelector('.hint');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
+{const s=$('.bore');if(s&&!calm){const cv=$('#scan'),gl3=phone()?null:model3d($('#scan3')),sc=scanner(cv,innerWidth>1100,gl3);let lag=0,seen=false,tk=0,born=0,t0=0,mx=0,tl=0,E=0,K=1;s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h'),hint=s.querySelector('.hint');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
  let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=[.4985,.5085,.118,.295,1300/2302],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
   Object.assign(pic.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px',transformOrigin:`${C[0]*100}% ${C[1]*100}%`});Object.assign(inn.style,{width:C[3]*100+'%',left:(C[0]-C[3]/2)*100+'%',top:(C[1]*h-C[3]*w/2)/h*100+'%'});
-  sc.size(W,H);const o=sc.hole(),bx=m?x+C[0]*w:o.x,by=m?y+C[1]*h:o.y;hint.style.left=bx+'px';hint.style.top=by+'px';G={m,bx,by,r:C[2]*w,dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
- const draw=()=>{const p=now,z=cl((p-.1)/.52),e=z*z*(1.6-.6*z),k=Math.pow(G.S,e),c=smooth(cl(z*1.5));pic.style.transform=`translate3d(${(G.dx*c).toFixed(1)}px,${(G.dy*c).toFixed(1)}px,0) scale(${k.toFixed(4)})`;pic.style.visibility=z>=1||!G.m?'hidden':'';E=G.m?c:z*z*(3-2*z);K=k;cv.style.visibility=z>=1?'hidden':'';inn.style.opacity=(1-cl((z-.12)/.3)).toFixed(3);
+  sc.size(W,H);const o=sc.hole(),bx=m?x+C[0]*w:o.x,by=m?y+C[1]*h:o.y;G={m,bx,by,r:C[2]*w,dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
+ const draw=()=>{const p=now,z=cl((p-.1)/.52),e=z*z*(1.6-.6*z),k=Math.pow(G.S,e),c=smooth(cl(z*1.5));pic.style.transform=`translate3d(${(G.dx*c).toFixed(1)}px,${(G.dy*c).toFixed(1)}px,0) scale(${k.toFixed(4)})`;pic.style.visibility=z>=1||!G.m?'hidden':'';E=G.m?c:z*z*(3-2*z);K=k;cv.style.visibility=z>=1?'hidden':'';$('#scan3').style.visibility=z>=1||G.m?'hidden':'';inn.style.opacity=(1-cl((z-.12)/.3)).toFixed(3);
   head.style.opacity=(1-cl((p-.1)/.12)).toFixed(3);hint.style.opacity=(1-cl((p-.02)/.1)).toFixed(3);head.style.transform=`translateY(${(-cl((p-.08)/.2)*40).toFixed(1)}px)`;const a=smooth(cl((z-.45)/.55));say.style.opacity=a.toFixed(3);say.style.transform=`scale(${(.55+.45*a).toFixed(4)})`;say.style.pointerEvents=a>.8?'':'none';
   const l=cl((p-.5)/.32)*(ws.length+3);ws.forEach((w,i)=>w.style.opacity=(.16+.84*cl((l-i)/3)).toFixed(2))};
  const step=()=>{raf=0;now+=(to-now)*.13;if(Math.abs(to-now)<.0004)now=to;draw();if(now!==to)raf=requestAnimationFrame(step)};
  const read=()=>{const r=s.getBoundingClientRect();if(r.bottom<-innerHeight||r.top>innerHeight*1.5)return;to=cl(-r.top/(r.height-innerHeight));if(to!==now&&!raf)raf=requestAnimationFrame(step)};
  /* the drawing keeps moving while it is on screen, and rests when it is not */
- const live=t=>{tk=0;if(!seen||document.hidden||cv.style.visibility==='hidden'){t0=0;return}const dt=t0?Math.min(.15,(t-t0)/1000):0;t0=t;born=Math.min(1,born+dt/1.7);clock+=dt;tl+=(mx-tl)*Math.min(1,dt*3);
+ const live=t=>{tk=0;if(!seen||document.hidden||cv.style.visibility==='hidden'){t0=0;return}if(gl3&&gl3.ok()&&t0){lag=t-t0>42?lag+(t-t0>150?3:1):Math.max(0,lag-.5);if(lag>=8){lag=0;gl3.ease()}}const dt=t0?Math.min(.15,(t-t0)/1000):0;t0=t;born=Math.min(1,born+dt/1.7);clock+=dt;tl+=(mx-tl)*Math.min(1,dt*3);
   if(G.m)sc.draw(0,clock,0,born,{x:G.bx+G.dx*E,y:G.by+G.dy*E,r:G.r*K,a:born*(1-cl((K-1.6)/2.4))});else sc.draw(E,clock,tl+Math.sin(clock*.4)*.035,born,null);tk=requestAnimationFrame(live)};let clock=0;
  const wake=()=>{if(!tk&&seen)tk=requestAnimationFrame(live)};new IntersectionObserver(v=>{seen=v[0].isIntersecting;wake()},{threshold:.01}).observe(s.firstElementChild);document.addEventListener('visibilitychange',wake);addEventListener('scroll',wake,{passive:true});addEventListener('pointermove',v=>{if(v.pointerType==='mouse')mx=(v.clientX/innerWidth-.5)*-.34},{passive:true});
  size();read();addEventListener('resize',()=>{size();read()});addEventListener('scroll',read,{passive:true})}}
