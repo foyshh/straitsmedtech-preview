@@ -39,52 +39,56 @@ function tell(h){stories.forEach(t=>{const r=t.el.getBoundingClientRect();if(r.b
   const o=(i?cl((a-.62)/.3):1)*(1-cl(b/.3)),w=t.txt[i];if(i||side)w.style.clipPath=o<1?`inset(${((1-o)*100).toFixed(1)}% 0 0 0)`:'';else{w.style.opacity=o.toFixed(3);w.style.transform=`translateY(${(-b*12).toFixed(2)}vh)`}w.style.pointerEvents=o>.5?'':'none'});
  if(t.head){t.head.style.opacity=cl((m(1)-.75)/.25)}})}
 
-/* building: names scroll and the camera flies from room to room. A click opens everything in that range. At the end it shrinks into Singapore on the globe */
+/* building: one room for each range. Scrolling takes the camera into the first room, then it slides from room to room, always to the one next door. A click opens the range, and it stays open until Back */
 const build=$('#building'),stage=$('#stage'),lerp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>v*v*(3-2*v);let open=null,reelTo=()=>{},roomAt=()=>null;
-if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),panel=$('#panel'),close=$('#close'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7;let now=-1,past=false,y0=0,lit=-2,last=scrollY,cam=null,from=null,goal=null,t0=0,D=1,raf=0;
+if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),panel=$('#panel'),close=$('#close'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let past=false,lit=-2,cam=null,raf=0,pt=0,at=0,g=0,box={};
  const run=r=>r.height-innerHeight*(1+TAIL);
- /* where the camera should be: x and y are the point in the picture it looks at, s is how close */
- const aim=()=>{const sw=scene.offsetWidth,W=stage.offsetWidth,H=stage.offsetHeight,p=phone(),i=open!==null?open:lit;if(i<0||calm)return{x:50,y:50,s:1,px:scene.offsetLeft,py:scene.offsetTop};
-  const m=M[i],s=Math.min((p?.92:.5)*W/(sw*m.w/100),p?5:3.7)*(open!==null?1.5:1);return{x:m.x,y:m.y,s,px:p?W*.5:W*.655,py:p?H*.33:H*.52}};
- const put=c=>{const sw=scene.offsetWidth,sh=scene.offsetHeight;scene.style.transform=`translate(-50%,-50%) translate(${(c.px-scene.offsetLeft-(c.x/100-.5)*sw*c.s).toFixed(2)}px,${(c.py-scene.offsetTop-(c.y/100-.5)*sh*c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`};
- const fly=t=>{raf=0;const u=cl((t-t0)/D),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,far=Math.hypot(goal.x-from.x,(goal.y-from.y)*.6),dip=1-Math.min(.42,far/70)*Math.sin(Math.PI*e);cam={x:from.x+(goal.x-from.x)*e,y:from.y+(goal.y-from.y)*e,px:from.px+(goal.px-from.px)*e,py:from.py+(goal.py-from.py)*e,s:Math.max(1,from.s*Math.pow(goal.s/from.s,e)*dip)};put(cam);if(u<1)raf=requestAnimationFrame(fly)};
- const place=cutTo=>{goal=aim();if(!cam||calm||cutTo===true){cam=goal;return put(cam)}from=cam;t0=performance.now();D=(phone()?720:820)*(open!==null?1.15:1);if(!raf)raf=requestAnimationFrame(fly)};
- const light=i=>{if(i===lit)return;lit=i;const r=i<0?-1:M[i].r;scene.classList.toggle('hov',i>=0);scene.classList.toggle('deep',i>=0&&!calm);rooms.forEach(e=>e.classList.toggle('on',+e.dataset.r===r));names.forEach((e,j)=>e.classList.toggle('on',j===(i<0?past?n-1:0:i)));if(open===null)place()};
+ const size=()=>{box={sw:scene.offsetWidth,sh:scene.offsetHeight,x:scene.offsetLeft,y:scene.offsetTop,W:stage.offsetWidth,H:stage.offsetHeight,p:phone()}};size();
+ /* where the camera should be: x and y are the point in the picture it looks at, s is how close. at = the room (2.5 is halfway from the third to the fourth), g = 0 outside, 1 inside */
+ const aim=()=>{const{sw,x,y,W,H,p}=box,o={x:50,y:50,s:1,px:x,py:y};if(calm)return o;const v=open!==null?open:at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=open!==null?1:g,s=Math.min((p?.94:.56)*W/(sw*m.w/100),p?6:7);
+  return{x:50+(m.x+(q.x-m.x)*u-50)*z,y:50+(m.y+(q.y-m.y)*u-50)*z,s:Math.pow(s,z),px:x+((p?W*.5:W*.655)-x)*z,py:y+((p?H*.33:H*.5)-y)*z}};
+ const put=c=>{const{sw,sh,x,y}=box;scene.style.transform=`translate(-50%,-50%) translate(${(c.px-x-(c.x/100-.5)*sw*c.s).toFixed(2)}px,${(c.py-y-(c.y/100-.5)*sh*c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`};
+ const fly=t=>{raf=0;const k=1-Math.exp(-Math.min(50,t-pt)/95);pt=t;const o=aim();let far=0;for(const i in o){const d=o[i]-cam[i];cam[i]+=d*k;far=Math.max(far,Math.abs(d)*(i==='x'||i==='y'?cam.s*8:1))}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
+ const place=cut=>{if(!cam||calm||cut===true){cam=aim();return put(cam)}if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(fly)}};
+ const light=i=>{if(i===lit)return;lit=i;scene.classList.toggle('deep',i>=0&&!calm);rooms.forEach(e=>e.classList.toggle('on',+e.dataset.i===i));names.forEach((e,j)=>e.classList.toggle('on',j===(i<0?past?n-1:0:i)))};
  roomAt=()=>{const e=names[lit<0?past?n-1:0:lit];return open===null&&e?e.querySelector('b').getBoundingClientRect():null};
- const show=i=>{const m=M[i];open=i;y0=scrollY;panel.innerHTML=`<h3>${m.n}</h3><p>${m.t}</p><ul>${m.l.map(([t,g,u])=>`<li><a href="${u}"><img src="img/${g}-s.webp" alt="" width="420" height="420"><span>${t}</span></a></li>`).join('')}</ul><div class="acts"><a class="btn" href="${m.u}">See the whole range</a><a class="txt" href="#quiz">Get a quote</a></div>`;panel.scrollTop=0;
-  $('#shot').innerHTML=`<img src="img/${m.img}${phone()&&m.img.startsWith('r-')?'-s':''}.webp" alt="">`;stage.classList.add('open');close.hidden=false;place();ask();setTimeout(()=>close.focus({preventScroll:true}),50)};
- const shut=f=>{const i=open;open=null;stage.classList.remove('open');close.hidden=true;place();ask();if(f&&i!==null)names[i].focus({preventScroll:true})};
+ const show=i=>{const m=M[i];open=i;panel.innerHTML=`<div class="pn"><h3>${m.n}</h3><p class="pn-lead">${m.i}</p><div class="acts"><a class="btn" href="contact/?need=${m.s}">Get a quote</a><a class="txt" href="${m.u}">Order codes</a></div><ul>${m.l.map(([t,g,u,d])=>`<li><a href="${u}"><img src="img/${g}-s.webp" alt="" width="420" height="420"><b>${t}</b><span>${d}</span></a></li>`).join('')}</ul><h4>Good to know</h4>${m.q.map(([q,a])=>`<div class="pn-q"><b>${q}</b><p>${a}</p></div>`).join('')}<div class="acts"><button type="button" class="btn ghost" data-back>Back to all ranges</button></div></div>`;panel.scrollTop=0;
+  $('#shot').innerHTML=`<img src="img/${m.img}${phone()&&m.img.startsWith('r-')?'-s':''}.webp" alt="">`;stage.classList.add('open');close.hidden=false;place();ask();setTimeout(()=>panel.focus({preventScroll:true}),50)};
+ const shut=f=>{const i=open;if(i===null)return;open=null;stage.classList.remove('open');close.hidden=true;/* come back to the room that was open */const r=build.getBoundingClientRect();if(f)scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'instant'});place();ask();if(f)names[i].focus({preventScroll:true})};
  const press=(i,v)=>{if(v.ctrlKey||v.metaKey)return;v.preventDefault();show(i)};
- /* two or three ranges can share a room: the one the camera is on wins */
- rooms.forEach(e=>{e.onclick=v=>press(lit>=0&&M[lit].r===+e.dataset.r?lit:+e.dataset.i,v)});
- names.forEach((e,i)=>{e.onclick=v=>press(i,v);e.onfocus=()=>{if(open===null&&i!==now&&e.matches(':focus-visible')){const r=build.getBoundingClientRect();scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'auto'})}}});
- close.onclick=()=>shut(true);panel.addEventListener('click',e=>{if(e.target.closest('a[href^="#"]'))shut()});addEventListener('keydown',e=>{if(e.key==='Escape'&&open!==null)shut(true)});
- addEventListener('resize',()=>place(true));
+ rooms.forEach(e=>{e.onclick=v=>press(+e.dataset.i,v)});
+ names.forEach((e,i)=>{e.onclick=v=>press(i,v);e.onfocus=()=>{if(open===null&&i!==lit&&e.matches(':focus-visible')){const r=build.getBoundingClientRect();scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'auto'})}}});
+ close.onclick=()=>shut(true);panel.addEventListener('click',e=>{if(e.target.closest('[data-back]'))shut(true)});addEventListener('keydown',e=>{if(e.key==='Escape'&&open!==null)shut(true)});
+ hop.onclick=e=>{e.preventDefault();leap(()=>scrollY+world.getBoundingClientRect().top)};
+ addEventListener('resize',()=>{size();place(true)});addEventListener('load',()=>{size();place(true)});
  reelTo=()=>{const h=innerHeight,r=build.getBoundingClientRect();if(r.bottom<0||r.top>h)return;const q=-r.top;
-  if(open!==null&&Math.abs(scrollY-y0)>h*.25)shut();
+  if(open!==null&&(r.top>h*.5||r.bottom<h*.5))shut();
   if(!calm){const p=smooth(cl(-q/(h*.95))),x=cl((q-run(r))/(h*TAIL)),e=x*x*(3-2*x);
    pan.style.transform=p||x?`scale(${((1+p*.9)*(1-e*.97)).toFixed(4)})`:'';pan.style.transformOrigin=phone()?'50% 46%':'63.5% 52%';pan.style.opacity=(1-cl((x-.72)/.28)).toFixed(3);side.style.opacity=x?(1-cl(x*2.4)).toFixed(3):''}
-  const w=q/run(r)*ALL-IN,f=lerp(w-.5,0,n-1),k=Math.floor(f),u=f-k,e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;reel.style.transform=`translateY(${-(k+e)*names[0].parentNode.offsetHeight}px)`;
-  now=w<0||w>=n?-1:Math.min(n-1,Math.floor(w));past=w>=n;if(calm&&now<0)now=w<0?0:n-1;light(now)};put(cam=aim())}
+  const w=q/run(r)*ALL-IN,f=lerp(w-.5,0,n-1),k=Math.floor(f),u=f-k,e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;at=k+e;g=smooth(cl((w+.75)/.8))*(1-smooth(cl((w-n+.05)/.65)));reel.style.transform=`translateY(${-at*names[0].parentNode.offsetHeight}px)`;
+  hop.classList.toggle('on',q>-h*.2&&w<n-.4&&open===null);past=w>=n;light(calm?lerp(Math.floor(w),0,n-1):w<-.3||past?-1:Math.min(n-1,Math.round(at)));if(open===null)place()};put(cam=aim())}
+/* a jump past a long section: the page fades across instead of racing through it */
+function leap(to){const go=()=>scrollTo({top:to(),behavior:'instant'});if(document.startViewTransition&&!calm)document.startViewTransition(()=>{go();return new Promise(r=>setTimeout(r,60))});else go()}
+{const a=$('#skip2'),b=$('#skipup');if(a){a.onclick=e=>{e.preventDefault();leap(()=>scrollY+$('#after').getBoundingClientRect().top-innerHeight*.25)};b.onclick=e=>{e.preventDefault();leap(()=>0)}}}
 
 /* the globe: nothing but dots. They fly in and form the world, the camera pulls back from Singapore, routes run out as light. Drag it, or pick a region */
 const world=$('#world');let sgAt=null,worldTo=()=>{};
 if(world){const D=JSON.parse($('#globedata').textContent),c=$('#globe'),x=c.getContext('2d'),R=Math.PI/180,vec=(la,lo)=>[Math.cos(la*R)*Math.sin(lo*R),Math.sin(la*R),Math.cos(la*R)*Math.cos(lo*R)],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],SG=vec(1.35,103.82),rnd=i=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)};
  /* each dot: place on the sphere, distance from Singapore, picked region, two random numbers, land or sea */
- const raw=atob(D.b),P=[];for(let i=0;i<D.n;i++){const land=raw.charCodeAt(i>>3)>>(i&7)&1;if(!land&&i%9)continue;const y=1-(2*i+1)/D.n,r=Math.sqrt(1-y*y),t=i*Math.PI*(3-Math.sqrt(5)),v=[r*Math.sin(t),y,r*Math.cos(t)];P.push({x:v[0],y,z:v[2],d:Math.acos(lerp(dot(v,SG),-1,1)),on:0,a:rnd(i),b:rnd(i+.5),land})}
+ const raw=atob(D.b),P=[];for(let i=0;i<D.n;i++){const land=raw.charCodeAt(i>>3)>>(i&7)&1;if(!land&&i%9)continue;const y=1-(2*i+1)/D.n,r=Math.sqrt(1-y*y),t=i*Math.PI*(3-Math.sqrt(5)),v=[r*Math.sin(t),y,r*Math.cos(t)];P.push({x:v[0],y,z:v[2],d:Math.acos(lerp(dot(v,SG),-1,1)),on:0,a:rnd(i),b:rnd(i+.5),c:rnd(i+.25),land})}
  const regs=D.r.map(([n,cs])=>{const to=cs.map(([t,la,lo])=>{const v=vec(la,lo),w=Math.acos(dot(SG,v)),l=[];for(let i=0;i<=72;i++){const u=i/72,a=Math.sin((1-u)*w)/Math.sin(w),b=Math.sin(u*w)/Math.sin(w),h=1+(.05+w*.075)*Math.sin(Math.PI*u);l.push([0,1,2].map(k=>(SG[k]*a+v[k]*b)*h))}return{t,v,l,km:Math.round(w*637.1)*10}});
   const m=[0,1,2].map(k=>SG[k]*1.05+to.reduce((s,q)=>s+q.v[k],0)/to.length),q=Math.hypot(...m);const far={'North America':[-128,52],'South America':[-66,-10]}[n];return{n,to,lo:far?far[0]:Math.atan2(m[0],m[2])/R,la:far?far[1]:lerp(Math.asin(m[1]/q)/R,-26,30)}});
- const bs=[...world.querySelectorAll('.regions button')],ask=$('#wask');let W=0,lo=104,la=4,tl=104,tla=4,on=-1,t0=0,seen=false,auto=!calm,next=0,drag=null,raf=0,prev=0,born=0,Z=1,mx=0,my=0;
- const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=c.clientWidth;c.width=c.height=W*d;x.setTransform(d,0,0,d,0,0);if(calm)draw(9e9)};
+ const bs=[...world.querySelectorAll('.regions button')],ask=$('#wask');/* a phone that cannot keep up gets fewer dots, step by step */let keep=1,gap=16;let W=0,lo=104,la=4,tl=104,tla=4,on=-1,t0=0,seen=false,auto=!calm,next=0,drag=null,raf=0,prev=0,born=0,Z=1,mx=0,my=0;
+ const size=()=>{const d=Math.min(devicePixelRatio||1,phone()?1.6:2);W=c.clientWidth;c.width=c.height=W*d;x.setTransform(d,0,0,d,0,0);if(calm)draw(9e9)};
  const pick=(i,go)=>{on=i;t0=performance.now();const r=regs[i];tl=lo+((r.lo-lo)%360+540)%360-180;tla=r.la;bs.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));P.forEach(p=>{p.on=p.land&&r.to.some(q=>q.v[0]*p.x+q.v[1]*p.y+q.v[2]*p.z>.972)?1:0});ask.textContent='Get a quote for '+(r.n==='Middle East'?'the ':'')+r.n;ask.href=wa('Hello Straits Medtech, I would like a quotation with delivery to '+(r.n==='Middle East'?'the ':'')+r.n+'. My country is ');if(calm){lo=tl;la=tla;draw(9e9)}};
  bs.forEach((b,i)=>b.onclick=()=>{auto=false;pick(i)});
  /* scrolling in pulls the camera back from Singapore */
  worldTo=()=>{const r=world.getBoundingClientRect(),h=innerHeight;Z=calm?1:1+2.6*(1-smooth(cl((h*.95-r.top)/(h*.95-bar.offsetHeight))))};
- const pile={};const put=(X,Y,s,col,al)=>{const k=col+(al*10|0);(pile[k]||(pile[k]=[])).push(X,Y,s)},flush=()=>{for(const k in pile){const l=pile[k];if(!l.length)continue;x.fillStyle=k.slice(0,7);x.globalAlpha=Math.min(1,(+k.slice(7)+.5)/10);for(let i=0;i<l.length;i+=3){const s=l[i+2];x.fillRect(l[i]-s/2,l[i+1]-s/2,s,s)}l.length=0}x.globalAlpha=1};
+ const INK=['#1b2f5b','#28447f','#6f8abf','#7d9acb'],pile=Array.from({length:48},()=>[]);const put=(X,Y,s,col,al)=>{pile[INK.indexOf(col)*12+Math.min(11,al*10|0)].push(X,Y,s)},flush=()=>{for(let k=0;k<48;k++){const l=pile[k];if(!l.length)continue;x.fillStyle=INK[k/12|0];x.globalAlpha=Math.min(1,(k%12+.5)/10);for(let i=0;i<l.length;i+=3){const s=l[i+2];x.fillRect(l[i]-s/2,l[i+1]-s/2,s,s)}l.length=0}x.globalAlpha=1};
  function draw(T){const S=W/2,r=W*.375*Z,a=lo*R,b=la*R,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),k=W/760,sec=T/1000,A=calm?99:(T-born)/1000,f=v=>{const X=v[0]*ca-v[2]*sa,Q=v[0]*sa+v[2]*ca;return[S+X*r,S-(v[1]*cb-Q*sb)*r,v[1]*sb+Q*cb]};
   x.clearRect(0,0,W,W);const edge=(X,Y)=>Z<1.02?1:cl((W*.5-Math.hypot(X-S,Y-S))/(W*.1)),zs=Math.sqrt(Z);
   const wave=calm?9:(sec%5.5)/5.5*3.8,scan=calm?9:1.15-((T-t0)/1500)*2.3;
-  for(let i=0;i<P.length;i++){const p=P[i];let e=A>3?1:cl((A-p.a*.9)/1.5);if(!e)continue;e=1-Math.pow(1-e,3);const X=p.x*ca-p.z*sa,Q=p.x*sa+p.z*ca,z=p.y*sb+Q*cb,y=p.y*cb-Q*sb;
+  for(let i=0;i<P.length;i++){const p=P[i];if(p.c>keep)continue;let e=A>3?1:cl((A-p.a*.9)/1.5);if(!e)continue;e=1-Math.pow(1-e,3);const X=p.x*ca-p.z*sa,Q=p.x*sa+p.z*ca,z=p.y*sb+Q*cb,y=p.y*cb-Q*sb;
    if(z<0&&(p.b>.42||!p.land))continue;const g=wave-p.d,w=p.land&&g>0&&g<.42?(1-g/.42)*(1-wave/3.8):0,sc=p.land&&Math.abs(y-scan)<.05?1:0,m=(1+(1-e)*(.35+p.b*1.1)+w*.045)*r,px=S+X*m,py=S-y*m;if(px<0||py<0||px>W||py>W)continue;const v=edge(px,py)*e;if(v<.05)continue;
    if(z<0)put(px,py,1.3*k*zs+.4,'#7d9acb',.26*v);
    else if(!p.land)put(px,py,1.2*k*zs+.4,'#7d9acb',(.2+(1-z)*.45)*v);
@@ -108,7 +112,7 @@ if(world){const D=JSON.parse($('#globedata').textContent),c=$('#globe'),x=c.getC
   if(sg[2]>-.05&&Z<1.6){x.fillStyle='#1b2f5b';x.beginPath();x.arc(sg[0],sg[1],5.500,0,7);x.fill();tag(sg,'Singapore','',true)}
   /* a label goes to the left when another city sits just right of its own */
   show.forEach(([p,q,u])=>{if(u>.3)tag(p,q.t,(Math.round(q.km*u/10)*10).toLocaleString('en')+' km',false,show.some(([o])=>o[0]>p[0]&&o[0]-p[0]<150&&Math.abs(o[1]-p[1])<60))})}
- function loop(T){raf=0;if(!seen)return;const d=Math.min(50,T-prev);prev=T;if(!drag){const e=1-Math.exp(-d/480);lo+=(tl+mx*7-lo)*e;la+=(tla+my*5-la)*e}if(auto&&T>next&&T-born>1700){next=T+5600;pick((on+1)%regs.length)}draw(T);raf=requestAnimationFrame(loop)}
+ function loop(T){raf=0;if(!seen)return;const d=Math.min(50,T-prev);gap+=((T-prev<200?T-prev:gap)-gap)*.12;prev=T;if(gap>42&&keep>.72&&phone()){keep-=.07;gap=24}if(!drag){const e=1-Math.exp(-d/480);lo+=(tl+mx*7-lo)*e;la+=(tla+my*5-la)*e}if(auto&&T>next&&T-born>1700){next=T+5600;pick((on+1)%regs.length)}draw(T);raf=requestAnimationFrame(loop)}
  c.onpointerdown=e=>{if(calm)return;drag=[e.clientX,e.clientY,lo,la];auto=false;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(drag){lo=tl=drag[2]-(e.clientX-drag[0])*.28;la=tla=lerp(drag[3]+(e.clientY-drag[1])*.28,-60,60)}};c.onpointerup=c.onpointercancel=()=>{drag=null};
  world.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}});
  size();addEventListener('resize',size);if(calm)pick(0);if(document.fonts)document.fonts.ready.then(()=>calm&&draw(9e9));
@@ -191,13 +195,12 @@ if(form){const need=new URLSearchParams(location.search).get('need');if(need){co
 const gm=$('#gmore');if(gm)gm.onclick=()=>{const l=$$('[data-more]');l.forEach(x=>x.hidden=false);gm.remove();l[0].focus()};
 const fun=$('#fun');if(fun){const f=[...fun.querySelectorAll('div')];let i=0;$('#funnext').onclick=()=>{f[i].hidden=true;i=(i+1)%f.length;f[i].hidden=false}}
 
-/* the film at the top. The names under it show which shot is playing, and a click jumps to it */
-const film=$('#film');if(film&&!calm&&!(phone()&&film.parentNode.querySelector('picture'))){film.src=phone()&&film.dataset.small||film.dataset.src;film.oncanplay=()=>{film.play().then(()=>film.classList.add('on')).catch(()=>{})};film.load();
- const bs=$$('#shots button'),ts=bs.map(b=>+b.dataset.t);
- if(bs.length){bs.forEach((b,i)=>b.onclick=()=>{film.currentTime=ts[i]+(i?.9:0);film.play().catch(()=>{})});
-  const step=()=>{if(scrollY<innerHeight){const t=film.currentTime,d=film.duration||1;let k=ts.length-1;while(k&&t<ts[k])k--;const e=k<ts.length-1?ts[k+1]:d;bs.forEach((b,i)=>{b.classList.toggle('on',i===k);b.lastElementChild.style.setProperty('--t',i===k?((t-ts[k])/(e-ts[k])).toFixed(3):i<k?1:0)})}requestAnimationFrame(step)};step()}
- const first=film.closest('.sc');let seen=true;const go=()=>{const on=seen&&!(first&&first.style.visibility==='hidden');if(on===film.paused)on?film.play().catch(()=>{}):film.pause()};new IntersectionObserver(e=>{seen=e[0].isIntersecting;go()}).observe(film);if(first)addEventListener('scroll',go,{passive:true})}
-else if($('#shots'))$('#shots').hidden=true;
+/* the film at the top. It is shown only once it is really playing. If a browser holds it back, it is tried again at the first touch or scroll, and until then the stills take turns, so the top of the page always moves */
+const film=$('#film');if(film&&!calm&&!(phone()&&film.parentNode.querySelector('picture'))){const top=film.closest('.sc');let seen=true,still=0;film.muted=true;film.src=phone()&&film.dataset.small||film.dataset.src;
+ const go=()=>{const on=seen&&!document.hidden;if(on&&film.paused)film.play().catch(()=>{});else if(!on&&!film.paused)film.pause()};
+ film.addEventListener('playing',()=>{film.classList.add('on');clearInterval(still);still=-1});film.addEventListener('canplay',go);film.load();go();
+ ['touchstart','touchend','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,go,{passive:true}));document.addEventListener('visibilitychange',go);new IntersectionObserver(e=>{seen=e[0].isIntersecting;go()}).observe(film);
+ if(top)setTimeout(()=>{if(still||film.classList.contains('on'))return;const s=phone()?'-s':'',im=[film.previousElementSibling],box=film.parentNode;for(let i=1;i<6;i++){const m=new Image;m.alt='';m.className='still';m.src=`img/film-${i}${s}.webp`;box.insertBefore(m,film);im.push(m)}let k=0;const turn=()=>{k=(k+1)%im.length;im.forEach((m,i)=>i&&m.classList.toggle('on',i===k))};turn();still=setInterval(turn,4600)},3500)}
 
 /* the picture you click grows into the top of the next page */
 const named=[];const plain=()=>{while(named.length)named.pop().style.viewTransitionName=''};
@@ -298,7 +301,7 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  g.attachShader(P,sh(g.VERTEX_SHADER,PIXV));g.attachShader(P,sh(g.FRAGMENT_SHADER,PIXF));g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS)){el.classList.add('plain');return}g.useProgram(P);
  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const a=g.getAttribLocation(P,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
  const U={};['A','B','p','born','n','round_','lens','asp','spin','m'].forEach(k=>U[k]=g.getUniformLocation(P,k));g.uniform1i(U.A,0);g.uniform1i(U.B,1);
- const spin='spin' in el.dataset;g.uniform1f(U.spin,spin?1:0);const T={},dots=el.dataset.k==='dots',D=spin?3300:dots?2900:2300,rest=dots?4200:3600;
+ const spin='spin' in el.dataset,quick='quick' in el.dataset;g.uniform1f(U.spin,spin?1:0);const T={},dots=el.dataset.k==='dots',D=quick?1150:spin?3300:dots?2900:2300,rest=dots?4200:3600;
  const load=i=>T[i]||(T[i]=new Promise((ok,no)=>{const m=new Image;m.onload=()=>{const t=g.createTexture();g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,m);[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]].forEach(q=>g.texParameteri(g.TEXTURE_2D,...q));ok(t)};m.onerror=no;m.src=root+'img/'+S[i].i+'.webp'}));
  let at=0,A=null,B=null,t0=0,busy=false,first=true,seen=false,raf=0,next=0,want=-1,lens=0,goal=0,mx=.5,my=.5,gx=.5,gy=.5;
  const size=()=>{const w=Math.round(Math.min(cv.clientWidth*Math.min(devicePixelRatio||1,2),1200));if(w&&cv.width!==w){cv.width=cv.height=w;g.viewport(0,0,w,w)}g.uniform1f(U.asp,w||1);g.uniform1f(U.n,dots?(phone()?54:66):(phone()?38:46));kick()};
@@ -320,7 +323,7 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
 /* the equipment viewer on the wholesale page */
 {const d=$('#deck');if(d){const f=d.querySelector('.pix'),bs=[...d.querySelectorAll('.deck-l button')],say=$('#decksay'),add=$('#deckadd'),see=$('#decksee');let at=0,held=false,vis=false;
  const go=i=>{at=i;const b=bs[i];f.show(i);bs.forEach((o,j)=>o.setAttribute('aria-pressed',j===i));say.textContent=b.dataset.d;add.dataset.add=b.textContent;add.dataset.img=b.dataset.f;see.href=b.dataset.u;if(phone())b.parentNode.scrollTo({left:b.offsetLeft-20,behavior:'smooth'})};f.held=true;
- bs.forEach((b,i)=>b.onclick=()=>{held=true;go(i)});if(!calm)setInterval(()=>{if(vis&&!held&&!document.hidden)go((at+1)%bs.length)},6800);new IntersectionObserver(e=>vis=e[0].isIntersecting,{threshold:.4}).observe(d)}}
+ bs.forEach((b,i)=>b.onclick=()=>{held=true;go(i)});if(!calm)setInterval(()=>{if(vis&&!held&&!document.hidden)go((at+1)%bs.length)},3800);new IntersectionObserver(e=>vis=e[0].isIntersecting,{threshold:.4}).observe(d)}}
 
 /* the ranges as a spiral. Scrolling turns it and lifts it: each card comes round from below, faces you, and climbs away */
 {const s=$('#spiral');if(s&&!calm){const ring=s.querySelector('.hx-ring'),cs=[...ring.children],ls=[...s.querySelectorAll('.hx-l a')],n=cs.length;s.classList.add('on');let now=0,to=0,raf=0,on=-1,R=0,DY=0,tilt=0,near=false;
@@ -346,7 +349,7 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
 /* ---------- 25 Dec 2026, joined last: the scanner you fly through, the airport board beside the globe, and the wall of products on About ---------- */
 /* the scanner: scrolling carries you into the bore, and you come out in the light where the words are */
 {const s=$('.bore');if(s&&!calm){s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
- let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=m?[.5722,.5167,.063,.1574,1300/2311]:[.4813,.5924,.0552,.138,2200/1238],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
+ let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=m?[.4373,.68,.0828,.2071,1300/2310]:[.5,.6735,.0627,.1568,2200/1237],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
   Object.assign(pic.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px',transformOrigin:`${C[0]*100}% ${C[1]*100}%`});Object.assign(inn.style,{width:C[3]*100+'%',left:(C[0]-C[3]/2)*100+'%',top:(C[1]*h-C[3]*w/2)/h*100+'%'});
   const bx=x+C[0]*w,by=y+C[1]*h;G={dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
  const draw=()=>{const p=now,z=cl((p-.1)/.52),e=z*z*(1.6-.6*z),k=Math.pow(G.S,e),c=smooth(cl(z*1.5));pic.style.transform=`translate3d(${(G.dx*c).toFixed(1)}px,${(G.dy*c).toFixed(1)}px,0) scale(${k.toFixed(4)})`;pic.style.visibility=z>=1?'hidden':'';inn.style.opacity=(1-cl((z-.12)/.3)).toFixed(3);
@@ -361,7 +364,7 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  const turn=(e,c)=>{e.textContent=c;e.animate([{transform:'perspective(120px) rotateX(-84deg)',opacity:.35},{transform:'none',opacity:1}],{duration:86,easing:'ease-out'})};
  const spin=(q,wait,n)=>{q.wait=wait;q.left=n;if(!timer)timer=setInterval(tick,68)};
  const tick=()=>{let busy=false;cells.forEach(q=>{if(q.left===undefined||q.left<0)return;busy=true;if(q.wait-->0)return;turn(q.e,q.left--?(q.up?AB[Math.random()*26|0].toUpperCase():AB[Math.random()*26|0]):q.c)});if(!busy){clearInterval(timer);timer=0}};
- bs.forEach((b,r)=>{const t=b.querySelector('b'),c=b.querySelector('span'),name=t.textContent,cities=c.textContent.split(', ');b.setAttribute('aria-label',name+': '+c.textContent);t.textContent='';b.cs=[];[...name].forEach((ch,i)=>{const s=document.createElement('i'),e=document.createElement('em');s.append(e);t.append(s);if(ch===' '){s.className='gap';return}e.textContent=ch;const q={e,c:ch,up:ch!==ch.toLowerCase()};cells.push(q);b.cs.push([q,i])});
+ bs.forEach((b,r)=>{const t=b.querySelector('b'),c=b.querySelector('span'),name=t.textContent,cities=c.textContent.split(', ');b.setAttribute('aria-label',b.dataset.n+': '+c.textContent.toLowerCase());t.textContent='';b.cs=[];[...name].forEach((ch,i)=>{const s=document.createElement('i'),e=document.createElement('em');s.append(e);t.append(s);if(ch===' '){s.className='gap';return}e.textContent=ch;const q={e,c:ch,up:ch!==ch.toLowerCase()};cells.push(q);b.cs.push([q,i])});
   c.innerHTML=`<em>${cities[0]}</em>`;const e=c.firstChild;let k=0;setInterval(()=>{if(!seen||document.hidden||b.getAttribute('aria-pressed')!=='true'||cities.length<2)return;k=(k+1)%cities.length;e.animate([{transform:'perspective(260px) rotateX(0)'},{transform:'perspective(260px) rotateX(88deg)'}],{duration:190,easing:'ease-in'}).onfinish=()=>{e.textContent=cities[k];e.animate([{transform:'perspective(260px) rotateX(-88deg)'},{transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.9,.3,1.3)'})}},1500);
   new MutationObserver(()=>{if(seen&&b.getAttribute('aria-pressed')==='true'){b.cs.forEach(([q,i])=>spin(q,i>>1,3));e.animate([{transform:'perspective(260px) rotateX(-88deg)'},{transform:'none'}],{duration:420,easing:'ease-out'})}}).observe(b,{attributes:true,attributeFilter:['aria-pressed']})});
  new IntersectionObserver(e=>{const on=e[0].isIntersecting;if(on&&!seen)bs.forEach((b,r)=>b.cs.forEach(([q,i])=>spin(q,r*2+(i>>1),5+(i*7+r*3)%5)));seen=on},{threshold:.35}).observe(w.querySelector('.regions'))}}

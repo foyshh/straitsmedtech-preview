@@ -418,7 +418,7 @@ html{scroll-padding-top:6.4rem}.world .regions{margin:clamp(.7rem,2vh,1.4rem) 0}
 .bar.up:not(:focus-within){transform:translateY(-150%)}.bagbtn:not(.has){display:none!important}.bagbtn.has{animation:pop-in .7s var(--ease)}@keyframes pop-in{from{opacity:0;transform:scale(.7)}60%{transform:scale(1.06)}to{opacity:1;transform:none}}
 
 /* the scanner */
-.bore{position:relative;padding:0 var(--pad) 4rem}.bore-pic{position:relative}.bore-pic img{display:block;width:100%;height:auto}.bore-pic .bore-in{position:absolute;width:13.8%;left:41.23%;top:46.98%}.bore-say{max-width:58rem;margin:0 auto;text-align:center}.bore-say p{font-size:clamp(1.55rem,2.7vw,3.1rem);line-height:1.32;font-weight:300;letter-spacing:-.022em;text-wrap:balance;margin-bottom:1.6rem}.bore-h h2{font-size:clamp(2.4rem,4.5vw,5.2rem)}
+.bore{position:relative;padding:0 var(--pad) 4rem}.bore-pic{position:relative}.bore-pic img{display:block;width:100%;height:auto}.bore-pic .bore-in{position:absolute;width:15.68%;left:42.16%;top:53.4%}.bore-say{max-width:58rem;margin:0 auto;text-align:center}.bore-say p{font-size:clamp(1.55rem,2.7vw,3.1rem);line-height:1.32;font-weight:300;letter-spacing:-.022em;text-wrap:balance;margin-bottom:1.6rem}.bore-h h2{font-size:clamp(2.4rem,4.5vw,5.2rem)}
 .bore:not(.on) .bore-hold{display:flex;flex-direction:column;gap:2rem;padding-top:5rem}.bore:not(.on) .bore-h{order:-1}
 .bore.on{height:340svh;padding:0}.bore.on .bore-hold{position:sticky;top:0;height:100svh;overflow:hidden}.bore.on .bore-pic{position:absolute;will-change:transform;z-index:2}.bore.on .bore-pic img{height:100%}.bore.on .bore-pic .bore-in{height:auto}
 .bore.on .bore-say{position:absolute;inset:0;z-index:1;max-width:none;display:grid;place-content:center;justify-items:center;padding:0 var(--pad);will-change:transform}.bore.on .bore-say p{max-width:23em}
@@ -457,3 +457,35 @@ html:has(.stage.open){scroll-padding-top:0}body:has(.stage.open) .bar:not(:focus
 /* no scripts: the building is one screen with every range listed beside it, and the scanner sits on plain paper */
 html:not(.js) .bore{background:#f4f7fd;position:relative;z-index:1}html:not(.js) .build{height:auto}html:not(.js) .stage{position:relative;height:auto;min-height:100svh}html:not(.js) .reel{position:static;height:auto;-webkit-mask-image:none;mask-image:none}html:not(.js) .reel ol{position:static}html:not(.js) .reel li{height:auto;padding:.18rem 0}html:not(.js) .reel a{opacity:1}html:not(.js) .reel b{font-size:1.15rem}html:not(.js) .reel small{display:none}html:not(.js) .side{overflow:auto}
 html:not(.js) .world{margin-top:0}
+
+
+/* ---------- 25 Dec 2026, later: one film, a room for every range, skip buttons, two moving rows ---------- */
+.hero .still{opacity:0;transform:scale(1.02);transition:opacity 1.4s ease,transform 7s linear;animation:none!important}.hero .still.on{opacity:1;transform:scale(1.1)}
+/* second page: bold, and shorter */
+.bore-h h2{font-weight:650;letter-spacing:-.04em}.bore.on{height:235svh}.bore.on .bore-h{width:auto;right:0;left:0;top:clamp(4.6rem,12vh,7.4rem);text-align:center}.bore.on .bore-h h2{font-size:clamp(2.6rem,min(5.4vw,10vh),6.8rem);line-height:.98}
+/* the building */
+.build{--sw:min(78vw,calc((100svh - 2rem)*2.5))}.scene{aspect-ratio:4814/1890}.scene>img{-webkit-mask-image:none;mask-image:none}.scene .room::after{content:none}.scene .room::before{content:none}.room{cursor:pointer}.pan{will-change:transform}
+@media(max-width:900px){.scene,.stage.open .scene{width:196vw;top:calc(22svh + 30vw)}}
+/* skip */
+.jump{display:inline-flex;align-items:center;gap:.65rem;height:46px;padding:0 1.25rem;border-radius:99px;color:var(--ink);text-decoration:none;font-size:1rem;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 14px 34px -20px rgba(20,33,63,.45);transition:background .3s,opacity .4s,visibility 0s}.jump:hover{background:#fff}.jump::after{content:"";width:.5rem;height:.5rem;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);transition:transform .4s var(--ease)}.jump:hover::after{transform:translateY(2px) rotate(45deg)}.jump.up::after{transform:translateY(2px) rotate(225deg)}.jump.up:hover::after{transform:translateY(-2px) rotate(225deg)}
+#skip1{position:absolute;z-index:5;left:50%;bottom:clamp(1.2rem,3.4vh,2.2rem);translate:-50% 0;opacity:0;visibility:hidden}#skip1.on,html:not(.js) #skip1{opacity:1;visibility:visible}
+.jumps{display:none}.hx.on .jumps{display:flex;gap:.6rem;position:absolute;z-index:30;left:50%;bottom:clamp(1.2rem,3.4vh,2.2rem);translate:-50% 0}
+/* an open range: it covers the screen and scrolls by itself */
+.panel,.stage.open .panel{inset:0;width:auto;max-height:none;min-height:0;margin:0;padding:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;transform:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;outline:0}.panel .pn{background:rgba(250,252,255,.86);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:0 24px 70px -20px rgba(20,33,63,.3),inset 0 0 0 1px rgba(255,255,255,.6);transform:translateY(40px);transition:transform 1.1s .35s var(--ease)}.stage.open .panel .pn{transform:none}
+.stage.open .panel{transition:opacity .6s .4s}.stage.open .shot{transition:opacity .8s .45s ease}.stage .close{z-index:8;position:absolute}
+.pn h3{font-size:clamp(2rem,3vw,3.4rem);line-height:1.05}.panel .pn-lead{margin:.9rem 0 1.4rem;font-size:1.12rem;color:var(--ink)}.panel ul,.stage.open .panel ul{gap:1.6rem 1.2rem;margin:2rem 0 2.2rem}.panel ul b{display:block;font-weight:500;font-size:1.05rem;margin-top:.6rem;line-height:1.25}.panel ul span{padding:.25rem 0 0;color:var(--soft);font-size:.95rem;line-height:1.4;text-decoration:none}.panel ul a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}.pn h4{font-weight:350;font-size:1.6rem;letter-spacing:-.02em;margin:0 0 .4rem}.pn-q{padding:1rem 0;border-top:1px solid var(--line)}.pn-q b{font-weight:500}.panel .pn-q p{margin:.35rem 0 0}.pn>.acts:last-child{margin-top:1.4rem}
+@media(min-width:901px){.panel .pn{width:min(46rem,52vw);margin:9vh var(--pad) 9vh auto;padding:2.4rem 2.5rem;border-radius:10px}}
+@media(max-width:900px){.stage.open .panel{max-height:none;padding:0;border-radius:0}.panel .pn{margin-top:46svh;padding:1.6rem 1.2rem 2.2rem;border-radius:16px 16px 0 0;min-height:60svh}.stage.open .panel ul{grid-template-columns:1fr 1fr}.stage.open .shot{inset:0 0 38% 0}#skip1{left:auto;right:5.3rem;translate:none;bottom:1.35rem;height:42px;background:rgba(255,255,255,.8)}
+ .bore.on{height:215svh}.bore.on .bore-h{left:1.25rem;top:5.4rem;text-align:left}.bore.on .bore-h h2{font-size:clamp(2.4rem,11.4vw,3.2rem)}}
+/* the board: bigger letters */
+@media(min-width:901px){.world{grid-template-columns:minmax(31rem,36vw) minmax(0,1fr)}.regions b{font-size:clamp(1.1rem,min(1.62vw,2.95vh),1.75rem)}.regions span{font-size:clamp(.95rem,1.1vw,1.15rem);letter-spacing:.03em}}
+@media(max-width:900px){.regions{grid-template-columns:1fr}.regions button{display:grid;grid-template-columns:auto 1fr;gap:.7rem;align-items:center;padding:.3rem 0}.regions b{font-size:clamp(1.05rem,5vw,1.3rem)}.regions span{font-size:.86rem}}
+/* two rows that never stop */
+.often{overflow:hidden}.vol{display:grid;gap:clamp(1.2rem,3vh,2rem);margin:0 calc(var(--pad)*-1)}.vol-row{display:flex;width:max-content;animation:roll 46s linear infinite}.vol-row:nth-child(2){animation-direction:reverse}.vol:hover .vol-row,.vol:focus-within .vol-row{animation-play-state:paused}@keyframes roll{to{transform:translateX(-50%)}}
+.vol .run{gap:clamp(1rem,1.6vw,1.6rem);padding-right:clamp(1rem,1.6vw,1.6rem)}.vol .run a{width:clamp(10.5rem,17vw,17rem);color:var(--ink);text-decoration:none;font-size:1.05rem}.vol .run a span{display:block;margin-bottom:.6rem;border-radius:4px;overflow:hidden}.vol .run img{display:block;width:100%;height:auto;aspect-ratio:1.15;object-fit:contain;transition:transform .8s var(--ease)}.vol .run a:hover img{transform:scale(1.05)}
+@media(prefers-reduced-motion:reduce){.vol{overflow-x:auto}.vol-row{animation:none!important}.vol .run[aria-hidden]{display:none}}
+.vol .run a span{background:#fff}.vol .run img{mix-blend-mode:normal}
+.vol .run a span{background:none}.vol .run img{aspect-ratio:1.1;object-fit:cover}.jump{white-space:nowrap}
+@media(max-width:900px){.hx.on .jumps{left:auto;right:5.3rem;translate:none;bottom:1.35rem}#hxn{display:none}.jump{height:42px;padding:0 1.05rem;font-size:.95rem}}
+.vol .run a span,.vol .run a:hover span{padding:0;box-shadow:none;background:none;aspect-ratio:auto}
+.vol .run img{aspect-ratio:1}.vol .run a{width:clamp(9.5rem,min(14.5vw,30vh),16rem)}
