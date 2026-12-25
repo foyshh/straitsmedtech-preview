@@ -18,7 +18,7 @@ $('#find').onclick=e=>{const q=$('#q');if(q){e.preventDefault();scrollTo({top:0,
 if(location.hash==='#search'&&$('#q'))$('#q').focus({preventScroll:true});
 /* the logo is white over a dark picture and navy over a light one. The corner of the picture under it is measured */
 const tones=new Map,cv=document.createElement('canvas');cv.width=8;cv.height=4;
-function dark(m){if(!m)return false;const w=m.naturalWidth||m.videoWidth,h=m.naturalHeight||m.videoHeight,k=m.currentSrc+innerWidth;if(!w)return true;if(!tones.has(k)){let d=true;try{const W=m.offsetWidth,H=m.offsetHeight,s=Math.max(W/w,H/h),c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(m,(w-W/s)/2,(h-H/s)/2,Math.min(260,W)/s,90/s,0,0,8,4);const p=c.getImageData(0,0,8,4).data;let l=0;for(let i=0;i<p.length;i+=4)l+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;d=l/32<150}catch(e){}tones.set(k,d)}return tones.get(k)}
+function dark(m){if(!m)return false;const w=m.naturalWidth||m.videoWidth,h=m.naturalHeight||m.videoHeight,k=m.currentSrc+innerWidth;if(!w||m.complete===false||m.readyState<2)return bar.classList.contains('dark');if(!tones.has(k)){let d=true;try{const W=m.offsetWidth,H=m.offsetHeight,s=Math.max(W/w,H/h),c=cv.getContext('2d',{willReadFrequently:true});c.drawImage(m,(w-W/s)/2,(h-H/s)/2,Math.min(260,W)/s,90/s,0,0,8,4);const p=c.getImageData(0,0,8,4).data;let l=0;for(let i=0;i<p.length;i+=4)l+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;d=l/32<150}catch(e){}tones.set(k,d)}return tones.get(k)}
 function tint(){const at=e=>{const r=e.getBoundingClientRect();return r.top<=45&&r.bottom>45};let d=false;
  for(const e of $$(phone()?'.story,.wide,.strip,.r-hero,.index-pics':'.story,.wide,.strip')){if(!at(e))continue;const next=e.nextElementSibling?.classList.contains('melt')&&e.nextElementSibling.nextElementSibling;if(next&&next.getBoundingClientRect().top<=45)continue;
   if(e.classList.contains('story')){const t=stories.find(s=>s.el===e),s=t?t.sc[t.now||0]:[...e.querySelectorAll('.sc')].find(at);d=!s||s.classList.contains('hero')||dark(s.querySelector('img'))}
@@ -26,6 +26,7 @@ function tint(){const at=e=>{const r=e.getBoundingClientRect();return r.top<=45&
   else if(e.matches('.r-hero,.index-pics'))d=dark(e.querySelector('img.on')||e.querySelector('img'));
   else d=!e.classList.contains('ink')||dark(e.querySelector('img,video'))}
  bar.classList.toggle('dark',d)}
+addEventListener('load',e=>{if(e.target.tagName==='IMG'&&e.target.closest('.story,.wide,.strip,.r-hero,.index-pics'))tint()},true);addEventListener('load',tint);
 
 /* stories: one pinned screen, each picture melts into the next as you scroll */
 const stories=calm?[]:$$('.story').map(el=>({el,sc:[...el.querySelectorAll('.sc')],head:el.querySelector('.story-h')}));
