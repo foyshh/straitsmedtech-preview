@@ -5,7 +5,7 @@ const wa=t=>`https://wa.me/${TEL}?text=${encodeURIComponent(t)}`,mail=(s,t)=>`ma
 /* menu */
 const bar=$('#bar'),burger=$('#burger'),nav=$('#nav');
 const page=[$('main'),$('footer')];
-function menu(on){const g=innerWidth-document.documentElement.clientWidth;document.body.classList.toggle('menu',on);document.body.style.paddingRight=bar.style.marginRight=on&&g?g+'px':'';burger.setAttribute('aria-expanded',on);burger.setAttribute('aria-label',on?'Close menu':'Menu');page.forEach(e=>e.inert=on);if(on)peek('welcome')}
+function menu(on){const g=innerWidth-document.documentElement.clientWidth;document.body.classList.toggle('menu',on);document.body.style.paddingRight=bar.style.marginRight=on&&g?g+'px':'';burger.setAttribute('aria-expanded',on);burger.setAttribute('aria-label',on?'Close menu':'Menu');if(!on)setTimeout(()=>$('#nall').open=false,450);page.forEach(e=>e.inert=on);if(on)peek('welcome')}
 burger.onclick=()=>menu(!document.body.classList.contains('menu'));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('menu')){menu(false);burger.focus()}});
 nav.addEventListener('click',e=>{if(e.target.closest('a'))menu(false)});
@@ -131,7 +131,7 @@ function frame(){tick=false;const y=scrollY,h=innerHeight;
  reelTo();worldTo();
  if(fill){const f=fill.getBoundingClientRect(),p=(h*.86-f.top)/(f.height+h*.3);words.forEach((w,i)=>w.classList.toggle('lit',i/words.length<p))}
  if(y<40)bar.classList.remove('up');if(Math.abs(y-last)>6){bar.classList.toggle('up',y>last&&y>90&&!document.body.classList.contains('menu'));last=y}
- fab.classList.toggle('hide',y<h*.5||open!==null||end.getBoundingClientRect().top<h)}
+ const bd=build&&build.getBoundingClientRect();/* no WhatsApp button while the building is on screen */fab.classList.toggle('hide',y<h*.5||open!==null||bd&&bd.top<h*.6&&bd.bottom>h*.6||end.getBoundingClientRect().top<h)}
 const ask=()=>{if(!tick){tick=true;requestAnimationFrame(frame)}};addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);frame();
 const io=new IntersectionObserver(e=>e.forEach(v=>{if(v.isIntersecting){v.target.classList.add('in');io.unobserve(v.target)}}),{threshold:.3});$$('.rise').forEach(e=>io.observe(e));
 if($('.hero h1'))setTimeout(()=>$('.hero h1').classList.add('in'),120);
@@ -221,7 +221,7 @@ $$('.fig').forEach(el=>{const F=JSON.parse(el.querySelector('script').textConten
  const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(calm)draw(9e9)};
  const go=(id,t)=>{from=now.slice();to=T[id];t0=t||performance.now();at=ids.indexOf(id);lastFig=F[id].d;turn=t0+5200};
  el.show=id=>{if(T[id]&&T[id]!==to)go(id);el.held=true};
- function draw(t){x.clearRect(0,0,W,H);const p=(t-t0)/1000,box=F[ids[at]].b,S=over?Math.min(W,H)*box[2]:Math.min(W*.9,H*.78),cx=over?W/2+(box[0]-.5)*Math.min(W,H):W/2,cy=over?H/2+(box[1]-.5)*Math.min(W,H):H*.46;
+ function draw(t){x.clearRect(0,0,W,H);const p=(t-t0)/1000,box=F[ids[at]].b,S=over?Math.min(W,H)*box[2]:pin?Math.min(W*.9,H*1.22):Math.min(W*.9,H*.78),cx=over?W/2+(box[0]-.5)*Math.min(W,H):W/2,cy=over?H/2+(box[1]-.5)*Math.min(W,H):H*.46;
   tx+=(mx-tx)*.06;ty+=(my-ty)*.06;const a=over||calm?0:Math.sin(t/2600)*.2+tx*.9,b=over?0:ty*.25,ca=Math.cos(a),sa=Math.sin(a),scan=((t/1000)%6)/6*1.8-.9,A=[[],[],[]];
   for(let i=0;i<N;i++){const j=i*3,q=cl((p-i/N*.55-rn(i+.7)*.15)/1.15),e=q<.5?4*q*q*q:1-Math.pow(-2*q+2,3)/2,k=Math.sin(Math.PI*e)*.16*(rn(i+.1)-.3);
    const X=now[j]=from[j]+(to[j]-from[j])*e+k,Y=now[j+1]=from[j+1]+(to[j+1]-from[j+1])*e-k*.7,s=now[j+2]=from[j+2]+(to[j+2]-from[j+2])*e;
@@ -229,7 +229,7 @@ $$('.fig').forEach(el=>{const F=JSON.parse(el.querySelector('script').textConten
    const px=cx+(X*m*ca+z*sa)*S,py=cy+(Y*m+z*b)*S,r=(.95+s*1.15)*Math.max(.85,Math.min(1.5,S/330))+sc*.9;A[s>.42||sc?0:s>.2?1:2].push(px,py,r)}
   ['#1b2f5b','#4a69a8','#7d9acb'].forEach((col,n)=>{x.fillStyle=col;x.globalAlpha=n?.9:1;x.beginPath();const l=A[n];for(let i=0;i<l.length;i+=3){x.moveTo(l[i]+l[i+2],l[i+1]);x.arc(l[i],l[i+1],l[i+2],0,6.283)}x.fill()});x.globalAlpha=1;
   /* the plate it stands on: the same ring of dots that goes round the globe */
-  if(!over){const g=cl(p/1.2),R=S*.56,y0=cy+S*.5+H*.035;x.fillStyle='#4a69a8';for(let k=0;k<2;k++)for(let i=0;i<72*g;i++){const u=i/72*6.283+(k?-1:1)*t/5200,h=i<8?1-i/8:0,X=cx+Math.cos(u)*R*(1-k*.14),Y=y0+Math.sin(u)*R*.12*(1-k*.14);x.globalAlpha=(Math.sin(u)<0?.28:.6)+h*.4;x.fillRect(X-.8-h,Y-.8-h,1.6+h*2,1.6+h*2)}x.globalAlpha=1}
+  if(!over){const g=cl(p/1.2),R=S*.56,y0=cy+S*(pin?.37:.5)+H*.035;x.fillStyle='#4a69a8';for(let k=0;k<2;k++)for(let i=0;i<72*g;i++){const u=i/72*6.283+(k?-1:1)*t/5200,h=i<8?1-i/8:0,X=cx+Math.cos(u)*R*(1-k*.14),Y=y0+Math.sin(u)*R*.12*(1-k*.14);x.globalAlpha=(Math.sin(u)<0?.28:.6)+h*.4;x.fillRect(X-.8-h,Y-.8-h,1.6+h*2,1.6+h*2)}x.globalAlpha=1}
   if(pin&&p>1.4){const X=cx+(pin[0]-box[0])/box[2]*S*ca,Y=cy+(pin[1]-box[1])/box[2]*S;x.strokeStyle=x.fillStyle='#1b2f5b';for(let o=0;o<2;o++){const u=calm?.4:(t/2400+o*.5)%1;x.globalAlpha=1-u;x.beginPath();x.arc(X,Y,5+u*34,0,6.283);x.stroke()}x.globalAlpha=1;x.fillStyle='#fff';x.beginPath();x.arc(X,Y,8,0,6.283);x.fill();x.fillStyle='#1b2f5b';x.beginPath();x.arc(X,Y,5,0,6.283);x.fill();
    const w=(x.font=`400 ${W<420?13:15}px Figtree,sans-serif`,x.measureText('1 MacTaggart Road').width)+20,L=lerp(X-w/2,4,W-w-4);x.fillStyle='#1b2f5b';x.fillRect(L,Y-48,w,30);x.fillRect(X-.5,Y-18,1,10);x.fillStyle='#fff';x.textBaseline='middle';x.fillText('1 MacTaggart Road',L+10,Y-32)}
   if(poke&&t-poke>1100)poke=0}
@@ -349,12 +349,12 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  q.oninput=()=>{const t=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!t.length)return read();let k=0;cats.forEach(c=>{let m=0;c.querySelectorAll('details').forEach(d=>{const hit=t.every(x=>d.textContent.toLowerCase().includes(x));d.hidden=!hit;d.open=false;m+=hit});c.hidden=!m;k+=m});no.hidden=!!k;tp.hidden=true;v.hidden=false};read()}}
 /* ---------- 25 Dec 2026, joined last: the scanner you fly through, the airport board beside the globe, and the wall of products on About ---------- */
 /* the scanner: scrolling carries you into the bore, and you come out in the light where the words are */
-{const s=$('.bore');if(s&&!calm){s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
+{const s=$('.bore');if(s&&!calm){s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h'),hint=s.querySelector('.hint');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
  let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=m?[.4985,.5085,.118,.295,1300/2302]:[.5,.6735,.0627,.1568,2200/1237],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
   Object.assign(pic.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px',transformOrigin:`${C[0]*100}% ${C[1]*100}%`});Object.assign(inn.style,{width:C[3]*100+'%',left:(C[0]-C[3]/2)*100+'%',top:(C[1]*h-C[3]*w/2)/h*100+'%'});
-  const bx=x+C[0]*w,by=y+C[1]*h;G={dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
+  const bx=x+C[0]*w,by=y+C[1]*h;hint.style.left=bx+'px';hint.style.top=by+'px';G={dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
  const draw=()=>{const p=now,z=cl((p-.1)/.52),e=z*z*(1.6-.6*z),k=Math.pow(G.S,e),c=smooth(cl(z*1.5));pic.style.transform=`translate3d(${(G.dx*c).toFixed(1)}px,${(G.dy*c).toFixed(1)}px,0) scale(${k.toFixed(4)})`;pic.style.visibility=z>=1?'hidden':'';inn.style.opacity=(1-cl((z-.12)/.3)).toFixed(3);
-  head.style.opacity=(1-cl((p-.1)/.12)).toFixed(3);head.style.transform=`translateY(${(-cl((p-.08)/.2)*40).toFixed(1)}px)`;const a=smooth(cl((z-.45)/.55));say.style.opacity=a.toFixed(3);say.style.transform=`scale(${(.55+.45*a).toFixed(4)})`;say.style.pointerEvents=a>.8?'':'none';
+  head.style.opacity=(1-cl((p-.1)/.12)).toFixed(3);hint.style.opacity=(1-cl((p-.02)/.1)).toFixed(3);head.style.transform=`translateY(${(-cl((p-.08)/.2)*40).toFixed(1)}px)`;const a=smooth(cl((z-.45)/.55));say.style.opacity=a.toFixed(3);say.style.transform=`scale(${(.55+.45*a).toFixed(4)})`;say.style.pointerEvents=a>.8?'':'none';
   const l=cl((p-.5)/.32)*(ws.length+3);ws.forEach((w,i)=>w.style.opacity=(.16+.84*cl((l-i)/3)).toFixed(2))};
  const step=()=>{raf=0;now+=(to-now)*.13;if(Math.abs(to-now)<.0004)now=to;draw();if(now!==to)raf=requestAnimationFrame(step)};
  const read=()=>{const r=s.getBoundingClientRect();if(r.bottom<-innerHeight||r.top>innerHeight*1.5)return;to=cl(-r.top/(r.height-innerHeight));if(to!==now&&!raf)raf=requestAnimationFrame(step)};
@@ -371,11 +371,11 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  new IntersectionObserver(e=>{const on=e[0].isIntersecting;if(on&&!seen)bs.forEach((b,r)=>b.cs.forEach(([q,i])=>spin(q,r*2+(i>>1),5+(i*7+r*3)%5)));seen=on},{threshold:.35}).observe(w.querySelector('.regions'))}}
 
 /* About: you fly through the products while the numbers change */
-{const s=$('#fly');if(s&&!calm){s.classList.add('on');const im=[...s.querySelectorAll('.fly-p img')].slice(0,phone()?26:36),n=im.length,fs=[...s.querySelectorAll('.fly-f>div')],GAP=250,DEEP=1500;s.querySelectorAll('.fly-p img').forEach((e,i)=>{if(i>=n)e.remove()});let now=0,to=0,raf=0,W=0,H=0;
+{const s=$('#fly');if(s&&!calm){s.classList.add('on');const im=[...s.querySelectorAll('.fly-p img')].slice(0,phone()?26:36),n=im.length,fs=[...s.querySelectorAll('.fly-f>div')],GAP=250,DEEP=1500;s.querySelectorAll('.fly-p img').forEach((e,i)=>{if(i>=n)e.remove()});let now=0,to=0,raf=0,W=0,H=0,cnt=0,pt=0,go=false;const hint=s.querySelector('.hint');
  const rn=i=>{const v=Math.sin(i*91.7+4.1)*43758.5453;return v-Math.floor(v)},at=im.map((e,i)=>{const a=i*2.39996+.5;return[Math.cos(a),Math.sin(a),.98+rn(i)*.55]});
  const nums=fs.map(f=>{const t=f.querySelector('dt'),v=parseInt(t.textContent),x=t.textContent.replace(/\d/g,'');t.setAttribute('aria-label',t.textContent);return{f,t,v,x,shown:''}});
- const draw=()=>{const z=now*(n*GAP+DEEP*.2)-DEEP*.35;im.forEach((e,i)=>{const d=i*GAP-z,on=d>-20&&d<DEEP*1.9;if(e._o!==on){e._o=on;e.style.visibility=on?'':'hidden'}if(!on)return;const k=560/(d+560),[x,y,r]=at[i],m=phone();e.style.transform=`translate3d(${(x*r*W*(m?.6:.56)*k).toFixed(1)}px,${(y*r*H*.56*k).toFixed(1)}px,0) scale(${(k*1.25).toFixed(4)})`;e.style.zIndex=Math.round(2000-d/2);e.style.opacity=(cl((DEEP*1.9-d)/700)*cl((d+20)/130)).toFixed(3)});
-  nums.forEach((q,i)=>{const L=nums.length,u=now*L-i,a=(i?smooth(cl((u+.12)/.24)):1)*(i<L-1?1-smooth(cl((u-.88)/.24)):1);q.f.style.opacity=a.toFixed(3);q.f.style.transform=`scale(${(.82+.18*Math.min(1,a+(u>.5?1:0))+Math.max(0,u-.6)*.22).toFixed(4)})`;const c=Math.round(q.v-100+cnt)+q.x;if(c!==q.shown){q.shown=c;q.t.textContent=c}})};/* the number starts at 600+ and climbs to 700+ as you go through, never faster than about three seconds */let cnt=0,pt=0;
- const step=t=>{raf=0;const dt=Math.min(.05,(t-pt)/1000);pt=t;now+=(to-now)*(1-Math.exp(-dt*6.3));if(Math.abs(to-now)<.0004)now=to;const goal=100*cl((now-.03)/.72);cnt=goal>cnt?Math.min(goal,cnt+dt*32):Math.max(goal,cnt-dt*90);draw();if(now!==to||cnt!==goal)raf=requestAnimationFrame(step)};
- const read=()=>{const r=s.getBoundingClientRect(),h=innerHeight;if(r.bottom<-h||r.top>h*1.5)return;to=cl(-r.top/(r.height-h));if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(step)}};
+ const draw=()=>{const z=(now*.7+cnt/50*.3)*(n*GAP+DEEP*.2)-DEEP*.35;hint.style.opacity=(1-cl((now-.55)/.25)).toFixed(3);im.forEach((e,i)=>{const d=i*GAP-z,on=d>-20&&d<DEEP*1.9;if(e._o!==on){e._o=on;e.style.visibility=on?'':'hidden'}if(!on)return;const k=560/(d+560),[x,y,r]=at[i],m=phone();e.style.transform=`translate3d(${(x*r*W*(m?.6:.56)*k).toFixed(1)}px,${(y*r*H*.56*k).toFixed(1)}px,0) scale(${(k*1.25).toFixed(4)})`;e.style.zIndex=Math.round(2000-d/2);e.style.opacity=(cl((DEEP*1.9-d)/700)*cl((d+20)/130)).toFixed(3)});
+  nums.forEach((q,i)=>{const L=nums.length,u=now*L-i,a=(i?smooth(cl((u+.12)/.24)):1)*(i<L-1?1-smooth(cl((u-.88)/.24)):1);q.f.style.opacity=a.toFixed(3);q.f.style.transform=`scale(${(.82+.18*Math.min(1,a+(u>.5?1:0))+Math.max(0,u-.6)*.22).toFixed(4)})`;const c=Math.round(q.v-50+cnt)+q.x;if(c!==q.shown){q.shown=c;q.t.textContent=c}})};/* once it is in view the number climbs from 650+ to 700+ by itself in about five seconds, and scrolling makes it go faster */
+ const step=t=>{raf=0;const dt=Math.min(.15,(t-pt)/1000);pt=t;const was=now;now+=(to-now)*(1-Math.exp(-dt*6.3));if(Math.abs(to-now)<.0004)now=to;if(go)cnt=Math.min(50,cnt+dt*10+Math.max(0,now-was)*75);draw();if(now!==to||go&&cnt<50)raf=requestAnimationFrame(step)};
+ const read=()=>{const r=s.getBoundingClientRect(),h=innerHeight;if(r.bottom<-h||r.top>h*1.5)return;if(r.top<h*.45)go=true;to=cl(-r.top/(r.height-h));if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(step)}};
  const size=()=>{W=innerWidth;H=innerHeight;read();draw()};size();addEventListener('resize',size);addEventListener('scroll',read,{passive:true});new IntersectionObserver(e=>{if(e[0].isIntersecting)im.forEach(i=>i.loading='eager')},{rootMargin:'80% 0px'}).observe(s)}}
