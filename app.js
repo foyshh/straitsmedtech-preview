@@ -40,36 +40,41 @@ function tell(h){stories.forEach(t=>{const r=t.el.getBoundingClientRect();if(r.b
   const o=(i?cl((a-.62)/.3):1)*(1-cl(b/.3)),w=t.txt[i];if(i||side)w.style.clipPath=o<1?`inset(${((1-o)*100).toFixed(1)}% 0 0 0)`:'';else{w.style.opacity=o.toFixed(3);w.style.transform=`translateY(${(-b*12).toFixed(2)}vh)`}w.style.pointerEvents=o>.5?'':'none'});
  if(t.head){t.head.style.opacity=cl((m(1)-.75)/.25)}})}
 
-/* building: one room for each range. Scrolling takes the camera into the first room, then it slides from room to room, always to the one next door. A click opens the range, and it stays open until Back */
+/* building: one room for each range. Scrolling takes the camera into the first room, then it slides from room to room, always to the one next door. A click zooms right into the room and then opens that range's own page */
 const build=$('#building'),stage=$('#stage'),lerp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>v*v*(3-2*v);let open=null,reelTo=()=>{},roomAt=()=>null;
-if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),panel=$('#panel'),close=$('#close'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let past=false,lit=-2,cam=null,raf=0,pt=0,at=0,dip=0,g=0,box={},vel={};
+if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let past=false,lit=-2,cam=null,raf=0,pt=0,at=0,dip=0,g=0,box={},vel={};
  const run=r=>r.height-innerHeight*(1+TAIL);
  const size=()=>{const W=stage.offsetWidth,H=stage.offsetHeight,p=phone(),big=(p?.94:.56)*W/(M[0].w/100);/* the building is laid out at the size it has when the camera is inside a room, and made smaller for the view from outside: photos are never enlarged, so they stay sharp */scene.style.width=big+'px';box={row:names[0].parentNode.offsetHeight,sw:big,sh:big*.5625,x:scene.offsetLeft,y:scene.offsetTop,W,H,p,out:(p?1.28*W:Math.min(.76*W,(H-32)*1.72))/big}};size();
  /* where the camera should be: x and y are the point in the picture it looks at, s is how close. at = the room (2.5 is halfway from the third to the fourth), g = 0 outside, 1 inside */
- const aim=()=>{const{sw,x,y,W,H,p}=box,o={x:50,y:50,s:box.out,px:x,py:y,a:at};if(calm)return o;const v=open!==null?open:at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=open!==null?1:g,s=box.out,/* between two rooms the camera pulls back a little, moves across, and goes in again. Further for the long move to the next floor */back=open!==null?0:dip*(Math.abs(q.x-m.x)>30?.52:.32)*z;
+ const aim=()=>{const{sw,sh,x,y,W,H,p}=box,o={x:50,y:50,s:box.out,px:x,py:y,a:at};if(calm)return o;if(open!==null){const m=M[open];return{x:m.x,y:m.y,s:Math.max(W/(sw*m.w/100),(p?.62:1)*H/(sw*m.w/100/1.95))*1.02,a:open,px:W/2,py:H/2}}const v=at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=g,s=box.out,/* between two rooms the camera pulls back a little, moves across, and goes in again. Further for the long move to the next floor */back=dip*(Math.abs(q.x-m.x)>30?.52:.32)*z;
   return{x:50+(m.x+(q.x-m.x)*u-50)*z,y:50+(m.y+(q.y-m.y)*u-50)*z,s:Math.pow(s,1-z)*(1-back),a:at,px:x+((p?W*.5:W*.655)-x)*z,py:y+((p?H*.33:H*.5)-y)*z}};
  const put=c=>{const{sw,sh,x,y}=box;reel.style.transform=`translateY(${(-c.a*box.row).toFixed(2)}px)`;scene.style.transform=`translate(-50%,-50%) translate(${(c.px-x-(c.x/100-.5)*sw*c.s).toFixed(2)}px,${(c.py-y-(c.y/100-.5)*sh*c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`};
  const fly=t=>{raf=0;const dt=Math.min(.05,(t-pt)/1000),W=7.5,ex=Math.exp(-W*dt);pt=t;const o=aim();let far=0;/* a soft spring: it speeds up and slows down gently, never jumps */for(const i in o){const d=cam[i]-o[i],v=vel[i]||0,j=(v+W*d)*dt,w=i==='x'||i==='y'?8:i==='s'||i==='a'?300:1;vel[i]=(v-W*j)*ex;cam[i]=o[i]+(d+j)*ex;far=Math.max(far,Math.abs(cam[i]-o[i])*w,Math.abs(vel[i])*w*.05)}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
  const place=cut=>{if(!cam||calm||cut===true){vel={};cam=aim();return put(cam)}if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(fly)}};
  const light=i=>{if(i===lit)return;lit=i;scene.classList.toggle('deep',i>=0&&!calm);rooms.forEach(e=>e.classList.toggle('on',+e.dataset.i===i));names.forEach((e,j)=>e.classList.toggle('on',j===(i<0?past?n-1:0:i)))};
  roomAt=()=>{const e=names[lit<0?past?n-1:0:lit];return open===null&&e?e.querySelector('b').getBoundingClientRect():null};
- const show=i=>{const m=M[i];open=i;panel.innerHTML=`<div class="pn"><h3>${m.n}</h3><p class="pn-lead">${m.i}</p><div class="acts"><a class="btn" href="contact/?need=${m.s}">Get a quote</a><a class="txt" href="${m.u}">Order codes</a></div><ul>${m.l.map(([t,g,u,d])=>`<li><a href="${u}"><img src="img/${g}-s.webp" alt="" width="420" height="420"><b>${t}</b><span>${d}</span></a></li>`).join('')}</ul><h4>Good to know</h4>${m.q.map(([q,a])=>`<div class="pn-q"><b>${q}</b><p>${a}</p></div>`).join('')}<div class="acts"><button type="button" class="btn ghost" data-back>Back to all ranges</button></div></div>`;panel.scrollTop=0;
-  $('#shot').innerHTML=`<img src="img/${m.img}${phone()&&m.img.startsWith('r-')?'-s':''}.webp" alt="">`;stage.classList.add('open');close.hidden=false;place();ask();setTimeout(()=>panel.focus({preventScroll:true}),50)};
- const shut=f=>{const i=open;if(i===null)return;open=null;stage.classList.remove('open');close.hidden=true;/* come back to the room that was open */const r=build.getBoundingClientRect();if(f)scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'instant'});place();ask();if(f)names[i].focus({preventScroll:true})};
- const press=(i,v)=>{if(v.ctrlKey||v.metaKey)return;v.preventDefault();show(i)};
+ const press=(i,v)=>{if(v.ctrlKey||v.metaKey||v.shiftKey||calm)return;v.preventDefault();if(open!==null)return;open=i;stage.classList.add('enter');side.classList.add('gone');hop.classList.remove('on');place();ask();
+  const pic=rooms[i].querySelector('img');setTimeout(()=>{if(open!==i)return;pic.style.viewTransitionName='pic';named.push(pic);try{sessionStorage.pic=1;sessionStorage.room=i}catch(e){}location.href=M[i].u},760)};
+ const goTo=i=>{const r=build.getBoundingClientRect();scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'instant'})};
+ /* coming back: the camera is at the room you left, not at the front door */
+ let left=null,moved=false;const back=()=>{open=null;stage.classList.remove('enter');side.classList.remove('gone');if(left!=null&&!moved){goTo(left);reelTo();place(true)}};
+ const seek=()=>{try{const k=sessionStorage.room;delete sessionStorage.room;left=k==null?null:+k}catch(e){left=null}};['wheel','touchmove','keydown'].forEach(k=>addEventListener(k,()=>moved=true,{passive:true}));
+ /* at once, and again when everything has loaded, unless the visitor has already moved on */
+ const came=location.hash==='#building'||performance.getEntriesByType('navigation')[0]?.type==='back_forward';seek();if(!came)left=null;
+ if(left!=null){setTimeout(back);addEventListener('load',()=>setTimeout(back))}addEventListener('pageshow',e=>{if(e.persisted){seek();moved=false;back()}});
+ const warm=new Set;[...rooms,...names].forEach(e=>e.addEventListener('pointerenter',()=>{if(warm.has(e.href))return;warm.add(e.href);const l=document.createElement('link');l.rel='prefetch';l.href=e.href;document.head.append(l)}));
  rooms.forEach(e=>{e.onclick=v=>press(+e.dataset.i,v)});
  names.forEach((e,i)=>{e.onclick=v=>press(i,v);e.onfocus=()=>{if(open===null&&i!==lit&&e.matches(':focus-visible')){const r=build.getBoundingClientRect();scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'auto'})}}});
- close.onclick=()=>shut(true);panel.addEventListener('click',e=>{if(e.target.closest('[data-back]'))shut(true)});addEventListener('keydown',e=>{if(e.key==='Escape'&&open!==null)shut(true)});
  hop.onclick=e=>{e.preventDefault();leap(()=>scrollY+world.getBoundingClientRect().top)};
  addEventListener('resize',()=>{size();place(true)});addEventListener('load',()=>{size();place(true)});
  reelTo=()=>{const h=innerHeight,r=build.getBoundingClientRect();if(r.bottom<0||r.top>h)return;const q=-r.top;
-  if(open!==null&&(r.top>h*.5||r.bottom<h*.5))shut();
   if(!calm){const p=smooth(cl(-q/(h*.95))),x=cl((q-run(r))/(h*TAIL)),e=x*x*(3-2*x);
    pan.style.transform=p||x?`scale(${((1+p*.9)*(1-e*.97)).toFixed(4)})`:'';pan.style.transformOrigin=phone()?'50% 46%':'63.5% 52%';pan.style.opacity=(1-cl((x-.72)/.28)).toFixed(3);side.style.opacity=x?(1-cl(x*2.4)).toFixed(3):''}
   const w=q/run(r)*ALL-IN,f=lerp(w-.5,0,n-1),k=Math.floor(f),u=f-k,t=cl((u-.1)/.8),e=t*t*t*(t*(t*6-15)+10);at=k+e;dip=Math.pow(Math.sin(Math.PI*t),2);g=smooth(cl((w+.75)/.8))*(1-smooth(cl((w-n+.05)/.65)));
   hop.classList.toggle('on',q>-h*.2&&w<n-.4&&open===null);past=w>=n;light(calm?lerp(Math.floor(w),0,n-1):w<-.3||past?-1:Math.min(n-1,Math.round(at)));if(open===null)place()};put(cam=aim())}
 /* a jump past a long section: the page fades across instead of racing through it */
 function leap(to){const go=()=>scrollTo({top:to(),behavior:'instant'});if(document.startViewTransition&&!calm)document.startViewTransition(()=>{go();return new Promise(r=>setTimeout(r,60))});else go()}
+{const a=$('#skip0');if(a)a.onclick=e=>{e.preventDefault();leap(()=>scrollY+build.getBoundingClientRect().top)}}
 {const a=$('#skip2'),b=$('#skipup');if(a){a.onclick=e=>{e.preventDefault();leap(()=>scrollY+$('#after').getBoundingClientRect().top-innerHeight*.25)};b.onclick=e=>{e.preventDefault();leap(()=>0)}}}
 
 /* the globe: nothing but dots. They fly in and form the world, the camera pulls back from Singapore, routes run out as light. Drag it, or pick a region */
@@ -205,8 +210,8 @@ const film=$('#film');if(film&&!calm&&!(phone()&&film.parentNode.querySelector('
 }
 
 /* the picture you click grows into the top of the next page */
-const named=[];const plain=()=>{while(named.length)named.pop().style.viewTransitionName=''};
-addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.ctrlKey||e.metaKey||a.target)return;plain();const i=a.closest('.hx-ring')||a.closest('.guide-items')?a.querySelector('img'):a.closest('#panel')?$('#shot'):null;if(i&&/products\/[\w-]+\/$/.test(a.pathname)){i.style.viewTransitionName='pic';named.push(i);try{sessionStorage.pic=1}catch(e){}}});
+var named=[];const plain=()=>{while(named.length)named.pop().style.viewTransitionName=''};
+addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.ctrlKey||e.metaKey||a.target)return;plain();const i=a.closest('.hx-ring')||a.closest('.guide-items')?a.querySelector('img'):null;if(i&&/products\/[\w-]+\/$/.test(a.pathname)){i.style.viewTransitionName='pic';named.push(i);try{sessionStorage.pic=1}catch(e){}}});
 addEventListener('pageshow',e=>{if(e.persisted)plain()});
 
 {const o=new IntersectionObserver(e=>e.forEach(v=>{if(v.isIntersecting){v.target.querySelector('.wipe').classList.add('in');o.unobserve(v.target)}}),{threshold:.02});$$('.wipe').forEach(e=>o.observe(e.parentNode))}
@@ -261,7 +266,6 @@ const gd=$('#guide');if(gd&&!calm){const ds=[...gd.children],n=ds.length,pos=ds.
  try{const s=JSON.parse(mem('guide')||'0');if(s)pos.forEach(p=>{p[0]=s[0]*innerWidth;p[1]=s[1]*innerHeight})}catch(e){}
  const stops=$$('main h1,main h2:not(.sm),.quiz fieldset,.end .btn'),wd=$('#world');
  const goal=()=>{const h=innerHeight,w=innerWidth,b=document.body.classList;if(b.contains('menu')||bag.open)return null;const m=phone()?11:20;
-  if(open!==null){const e=$('#panel .btn');if(e){const r=e.getBoundingClientRect();return[r.left-(phone()?10:18),r.top+r.height/2,1]}}
   if(build){const r=build.getBoundingClientRect();if(r.top<h*.35&&r.bottom>h*1.02){const q=roomAt();if(q)return[q.left-m*.7,q.top+q.height/2,1]}
    if(wd){const v=wd.getBoundingClientRect(),c=$('#globe').getBoundingClientRect();if(sgAt&&v.top<h*.98&&v.bottom>h*.45&&c.top+sgAt[1]>0)return[c.left+sgAt[0],c.top+sgAt[1],1.1]}}
   const hx=$('#spiral');if(hx&&!phone()){const r=hx.getBoundingClientRect();if(r.top<h*.3&&r.bottom>h*.7){const e=hx.querySelector('.hx-l .on');if(e){const q=e.getBoundingClientRect();return[q.left-16,q.top+q.height/2,1]}}}
@@ -349,16 +353,61 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  bk.onclick=()=>{q.value='';history.pushState(null,'',location.pathname);home()};addEventListener('popstate',read);
  q.oninput=()=>{const t=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!t.length)return read();let k=0;cats.forEach(c=>{let m=0;c.querySelectorAll('details').forEach(d=>{const hit=t.every(x=>d.textContent.toLowerCase().includes(x));d.hidden=!hit;d.open=false;m+=hit});c.hidden=!m;k+=m});no.hidden=!!k;tp.hidden=true;v.hidden=false};read()}}
 /* ---------- 25 Dec 2026, joined last: the scanner you fly through, the airport board beside the globe, and the wall of products on About ---------- */
+/* the drawn scanner: a CT scanner in live 3D lines. The tube and the detector really face each other and turn, as they do inside the machine. On phones the same lines turn on top of the picture */
+const scanner=(cv,label)=>{const c=cv.getContext('2d'),T=Math.PI*2,INK='27,47,91',BLU='38,104,255',CY='0,170,214',dots=[...Array(110)].map((e,i)=>[i*2.39996,(i*.6180339)%1,.94+(i%5)*.012]);
+ let W=0,H=0,k=1,cam={},flat=null;
+ const at=(x,y,z)=>{if(flat)return[flat.x+x*flat.r,flat.y-y*flat.r,1];const q=z-1,X=x*cam.c+q*cam.s,Z=q*cam.c-x*cam.s+1-cam.z;return Z<.07?null:[cam.x+X*cam.f/Z,cam.y-(y-cam.h)*cam.f/Z,Z]};
+ const path=(p,shut)=>{let on=false;for(const v of p){const q=at(...v);if(!q){on=false;continue}on?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1]);on=true}if(shut&&on)c.closePath()};
+ const ink=(p,col,a,w=1,shut)=>{c.beginPath();path(p,shut);c.strokeStyle=`rgba(${col},${a})`;c.lineWidth=w;c.stroke()};
+ /* many short lines of one colour in one go: much lighter than one by one */const many=(l,col,a,w=1)=>{c.beginPath();for(const p of l)path(p);c.strokeStyle=`rgba(${col},${a})`;c.lineWidth=w;c.stroke()};
+ const glow=(p,col,a,w=1.6)=>{ink(p,col,a*.14,w*6);ink(p,col,a,w)};
+ const arc=(r,z,a=0,b=T,n=64)=>[...Array(n+1)].map((e,i)=>{const t=a+(b-a)*i/n;return[Math.cos(t)*r,Math.sin(t)*r,z]});
+ const body=z=>[...arc(2.6,z,0,Math.PI,80),[-2.6,-2.6,z],[-2.46,-2.75,z],[2.46,-2.75,z],[2.6,-2.6,z]];
+ const fill=(p,col,hole)=>{if(p.some(v=>!at(...v)))return;c.beginPath();path(p,true);if(hole)path(hole,true);c.fillStyle=col;c.fill('evenodd')};
+ const ticks=(r,l,z,n,off,col,a,every=10)=>{c.beginPath();for(let i=0;i<n;i++){const t=i/n*T+off,m=i%every?l:l*2,p=at(Math.cos(t)*r,Math.sin(t)*r,z),q=at(Math.cos(t)*(r+m),Math.sin(t)*(r+m),z);if(p&&q){c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1])}}c.strokeStyle=`rgba(${col},${a})`;c.lineWidth=1;c.stroke()};
+ /* the turning part: tube on one side, detector on the other, the fan of x-rays between them */
+ const gear=(t,z,a)=>{const g=Math.PI,tx=[Math.cos(t)*1.86,Math.sin(t)*1.86,z],det=arc(1.98,z,t+g-.82,t+g+.82,40);
+  fill([tx,...det],`rgba(${CY},${.075*a})`);many(det.filter((e,i)=>i%4===0).map(d=>[tx,d]),CY,.2*a);
+  glow(det,BLU,.95*a,2.2);ink(arc(2.2,z,t+g-.82,t+g+.82,40),BLU,.7*a,1.2);c.beginPath();for(let i=0;i<=40;i++){const v=t+g-.82+1.64*i/40,p=at(Math.cos(v)*1.98,Math.sin(v)*1.98,z),q=at(Math.cos(v)*2.2,Math.sin(v)*2.2,z);if(p&&q){c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1])}}c.strokeStyle=`rgba(${BLU},${.55*a})`;c.lineWidth=1;c.stroke();
+  const n=[-Math.sin(t),Math.cos(t)],o=[Math.cos(t),Math.sin(t)],b=[[1.84,-.13],[1.84,.13],[2.0,.3],[2.24,.3],[2.24,-.3],[2.0,-.3]].map(([r,s])=>[o[0]*r+n[0]*s,o[1]*r+n[1]*s,z]);fill(b,`rgba(${BLU},${.16*a})`);c.beginPath();path(b,true);c.strokeStyle=`rgba(${BLU},${.95*a})`;c.lineWidth=1.6;c.stroke();return[tx,det[0][1]>det[40][1]?det[2]:det[38]]};
+ const tag=(p,x,y,s,right,a)=>{if(!p||a<=0)return;c.strokeStyle=`rgba(${INK},${.5*a})`;c.lineWidth=1;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(x+(right?-34:34),y);c.lineTo(x,y);c.stroke();c.beginPath();c.arc(p[0],p[1],3.2,0,T);c.fillStyle=`rgba(${BLU},${a})`;c.fill();c.fillStyle=`rgba(20,33,63,${a})`;c.font='400 16px Figtree,sans-serif';c.textAlign=right?'left':'right';c.textBaseline='middle';c.fillText(s,x+(right?9:-9),y)};
+ return{size(w,h){W=w;H=h;k=Math.min(devicePixelRatio||1,w>900?1.5:2);cv.width=W*k;cv.height=H*k;cv.style.width=W+'px';cv.style.height=H+'px'},
+  hole:()=>({x:W/2,y:H*.61}),
+  /* e: 0 outside, 1 through the opening. t: seconds. tilt: a small turn that follows the mouse. born: 0 to 1 while it draws itself */
+  draw(e,t,tilt,born,over){c.setTransform(k,0,0,k,0,0);c.clearRect(0,0,W,H);flat=over;const a=smooth(cl(born*1.6)),turn=t*.62+e*3;c.lineCap='round';c.lineJoin='round';
+   if(over){const f=over.a;ticks(2.42,.045,0,120,-t*.05,INK,.34*f);gear(turn,0,.85*f);glow(arc(1.1,0,-t*.9,-t*.9+1.5,40),CY,.9*f,2);glow(arc(1.1,0,-t*.9+g180,-t*.9+g180+.7,30),CY,.6*f,2);return}
+   const z=-9+10.6*e,yaw=tilt*(1-e);cam={z,c:Math.cos(yaw),s:Math.sin(yaw),f:H*1.14,h:.62*(1-e)+.12*e,x:W/2};cam.y=H*(.61-.11*smooth(cl(e*1.6)))-(cam.h)*cam.f/Math.max(2.4,-z)*(z<-2.4?1:Math.max(0,1-(z+2.4)/2.4));c.globalAlpha=1-smooth(cl((e-.74)/.2));
+   /* floor */for(let i=-12;i<=12;i++)for(let j=-5;j<=8;j++){const p=at(i*.9,-2.75,j*.9);if(!p)continue;const v=(1-Math.abs(i)/13)*(1-Math.abs(j-1)/9)*.5*a;if(v<.03||p[1]>H||p[0]<0||p[0]>W)continue;c.fillStyle=`rgba(${BLU},${v})`;c.fillRect(p[0]-1.1,p[1]-1.1,2.2,2.2)}
+   /* cabinet */const back=body(2.4),front=body(0);fill(back,'rgba(235,243,255,.55)');ink(back,INK,.22*a,1,true);many(back.map((v,i)=>[v,front[i]]).filter((e,i)=>i%5===0),INK,.13*a);fill(front,'rgba(255,255,255,.8)',arc(1,0));
+   const N=Math.ceil(81*smooth(cl(born*1.15)));ink(front.slice(0,N+1),INK,.75,1.7);if(born>.8)ink([...front.slice(80),front[0]],INK,.75*cl((born-.8)*6),1.7);
+   ink(arc(2.46,0),INK,.2*a);ink(arc(1.36,0),INK,.4*a,1.2);ink(arc(1.62,0),INK,.14*a);many([...Array(24)].map((e,i)=>{const v=i/24*T;return[[Math.cos(v)*1.36,Math.sin(v)*1.36,0],[Math.cos(v),Math.sin(v),.5]]}),INK,.16*a);
+   ticks(2.46,.055,0,120,0,INK,.42*a);
+   /* tunnel, with dots streaming out of it */for(let i=9;i>=0;i--){const zz=.5+i*.42,pulse=.5+.5*Math.sin(t*2.6+i*.7);ink(arc(1,zz),i%3?INK:CY,(.16+.4*pulse*(i%3?.35:1))*a,i%3?1:1.5)}
+   for(const[v,s,r]of dots){const zz=5-((s*5+t*.75)%5),p=at(Math.cos(v+t*.12)*r,Math.sin(v+t*.12)*r,zz);if(!p)continue;const q=Math.min(3.2,1.1+5/p[2]);c.fillStyle=`rgba(${CY},${(.25+.6*(1-zz/5))*a})`;c.beginPath();c.arc(p[0],p[1],q/1.6,0,T);c.fill()}
+   glow(arc(1,.02),CY,.95*a,2.4);
+   const[tube,det]=gear(turn,-.02,a);
+   /* table */const y=-.56,A=-4.7,B=2.3,w=.5,top=[[-w,y,B],[w,y,B],[w,y,A+.35],[w*.8,y,A],[-w*.8,y,A],[-w,y,A+.35]],near=z>A-.2;
+   if(!near){const leg=[[-.34,y-.2,A+1],[.34,y-.2,A+1],[.46,-2.75,A+.8],[-.46,-2.75,A+.8]];fill(leg,'rgba(244,249,255,.92)');ink(leg,INK,.5*a,1.2,true);ink([[-.38,-1.5,A+.95],[.38,-1.5,A+.95]],INK,.25*a);
+    const edge=[[-w,y,A+.35],[-w*.8,y,A],[w*.8,y,A],[w,y,A+.35],[w,y-.22,A+.4],[w*.78,y-.24,A+.06],[-w*.78,y-.24,A+.06],[-w,y-.22,A+.4]];fill(top,'rgba(250,253,255,.92)');fill(edge,'rgba(232,240,253,.95)');ink(edge,INK,.55*a,1.3,true)}
+   ink([[-w,y,B],[-w,y,A+.35],[-w*.8,y,A],[w*.8,y,A],[w,y,A+.35],[w,y,B]],INK,.7*a,1.5);ink([[-w*.72,y,B],[-w*.72,y,A+.4],[w*.72,y,A+.4],[w*.72,y,B]],INK,.25*a);many([...Array(26)].map((e,i)=>{const zz=A+.6+(i>>1)*.5,o=i&1?1:-1;return[[o*w*.72,y,zz],[o*w*.6,y,zz]]}),INK,.3*a);
+   const sw=A+.5+(Math.sin(t*.8)*.5+.5)*4.4;if(!near)glow([[-w,y+.01,sw],[w,y+.01,sw]],CY,.9*a,2);
+   /* open arcs on both sides, at three depths, turning slowly against each other */const s1=Math.sin(t*.35)*.16,s2=Math.sin(t*.27+1)*.2;for(const o of[0,Math.PI]){glow(arc(2.98,-.4,o-.42+s1,o+.34+s1,40),BLU,.75*a,1.8);ink(arc(3.12,-.4,o-.2-s2,o+.52-s2,40),INK,.35*a);for(let i=0;i<14;i++){const v=o-.5+i*.075-s2;ink([[Math.cos(v)*3.3,Math.sin(v)*3.3,-.8],[Math.cos(v)*3.42,Math.sin(v)*3.42,-.8]],i%4?INK:CY,(i%4?.35:.95)*a,1.4)}ink(arc(3.62,-1.2,o-.3+s2,o+.12+s2,30),CY,.6*a,1.4)}
+   if(label){const la=smooth(cl((born-.75)*4))*(1-cl(e*7)),R=H*.5,X=W/2,p=at(...det),q=at(...tube),lft=p&&q&&p[0]<q[0];tag(lft?p:q,X-R,H*(lft?.4:.4),lft?'Detector':'X-ray tube',false,la);tag(lft?q:p,X+R,H*.4,lft?'X-ray tube':'Detector',true,la);tag(at(w*.86,y,A+1.1),X+R*.62,H*.9,'Patient table',true,la)}}}};
+const g180=Math.PI;
 /* the scanner: scrolling carries you into the bore, and you come out in the light where the words are */
-{const s=$('.bore');if(s&&!calm){s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h'),hint=s.querySelector('.hint');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
- let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=m?[.4985,.5085,.118,.295,1300/2302]:[.5,.6735,.0627,.1568,2200/1237],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
+{const s=$('.bore');if(s&&!calm){const cv=$('#scan'),sc=scanner(cv,innerWidth>1100);let seen=false,tk=0,born=0,t0=0,mx=0,tl=0,E=0,K=1;s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h'),hint=s.querySelector('.hint');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
+ let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=[.4985,.5085,.118,.295,1300/2302],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
   Object.assign(pic.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px',transformOrigin:`${C[0]*100}% ${C[1]*100}%`});Object.assign(inn.style,{width:C[3]*100+'%',left:(C[0]-C[3]/2)*100+'%',top:(C[1]*h-C[3]*w/2)/h*100+'%'});
-  const bx=x+C[0]*w,by=y+C[1]*h;hint.style.left=bx+'px';hint.style.top=by+'px';G={dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
- const draw=()=>{const p=now,z=cl((p-.1)/.52),e=z*z*(1.6-.6*z),k=Math.pow(G.S,e),c=smooth(cl(z*1.5));pic.style.transform=`translate3d(${(G.dx*c).toFixed(1)}px,${(G.dy*c).toFixed(1)}px,0) scale(${k.toFixed(4)})`;pic.style.visibility=z>=1?'hidden':'';inn.style.opacity=(1-cl((z-.12)/.3)).toFixed(3);
+  sc.size(W,H);const o=sc.hole(),bx=m?x+C[0]*w:o.x,by=m?y+C[1]*h:o.y;hint.style.left=bx+'px';hint.style.top=by+'px';G={m,bx,by,r:C[2]*w,dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
+ const draw=()=>{const p=now,z=cl((p-.1)/.52),e=z*z*(1.6-.6*z),k=Math.pow(G.S,e),c=smooth(cl(z*1.5));pic.style.transform=`translate3d(${(G.dx*c).toFixed(1)}px,${(G.dy*c).toFixed(1)}px,0) scale(${k.toFixed(4)})`;pic.style.visibility=z>=1||!G.m?'hidden':'';E=G.m?c:z*z*(3-2*z);K=k;cv.style.visibility=z>=1?'hidden':'';inn.style.opacity=(1-cl((z-.12)/.3)).toFixed(3);
   head.style.opacity=(1-cl((p-.1)/.12)).toFixed(3);hint.style.opacity=(1-cl((p-.02)/.1)).toFixed(3);head.style.transform=`translateY(${(-cl((p-.08)/.2)*40).toFixed(1)}px)`;const a=smooth(cl((z-.45)/.55));say.style.opacity=a.toFixed(3);say.style.transform=`scale(${(.55+.45*a).toFixed(4)})`;say.style.pointerEvents=a>.8?'':'none';
   const l=cl((p-.5)/.32)*(ws.length+3);ws.forEach((w,i)=>w.style.opacity=(.16+.84*cl((l-i)/3)).toFixed(2))};
  const step=()=>{raf=0;now+=(to-now)*.13;if(Math.abs(to-now)<.0004)now=to;draw();if(now!==to)raf=requestAnimationFrame(step)};
  const read=()=>{const r=s.getBoundingClientRect();if(r.bottom<-innerHeight||r.top>innerHeight*1.5)return;to=cl(-r.top/(r.height-innerHeight));if(to!==now&&!raf)raf=requestAnimationFrame(step)};
+ /* the drawing keeps moving while it is on screen, and rests when it is not */
+ const live=t=>{tk=0;if(!seen||document.hidden||cv.style.visibility==='hidden'){t0=0;return}const dt=t0?Math.min(.15,(t-t0)/1000):0;t0=t;born=Math.min(1,born+dt/1.7);clock+=dt;tl+=(mx-tl)*Math.min(1,dt*3);
+  if(G.m)sc.draw(0,clock,0,born,{x:G.bx+G.dx*E,y:G.by+G.dy*E,r:G.r*K,a:born*(1-cl((K-1.6)/2.4))});else sc.draw(E,clock,tl+Math.sin(clock*.4)*.035,born,null);tk=requestAnimationFrame(live)};let clock=0;
+ const wake=()=>{if(!tk&&seen)tk=requestAnimationFrame(live)};new IntersectionObserver(v=>{seen=v[0].isIntersecting;wake()},{threshold:.01}).observe(s.firstElementChild);document.addEventListener('visibilitychange',wake);addEventListener('scroll',wake,{passive:true});addEventListener('pointermove',v=>{if(v.pointerType==='mouse')mx=(v.clientX/innerWidth-.5)*-.34},{passive:true});
  size();read();addEventListener('resize',()=>{size();read()});addEventListener('scroll',read,{passive:true})}}
 
 /* the board: every letter is a card that flips through the alphabet until it lands, like departures at an airport */
@@ -380,3 +429,16 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  const step=t=>{raf=0;const dt=Math.min(.15,(t-pt)/1000);pt=t;const was=now;now+=(to-now)*(1-Math.exp(-dt*6.3));if(Math.abs(to-now)<.0004)now=to;if(go)cnt=Math.min(50,cnt+dt*10+Math.max(0,now-was)*75);draw();if(now!==to||go&&cnt<50)raf=requestAnimationFrame(step)};
  const read=()=>{const r=s.getBoundingClientRect(),h=innerHeight;if(r.bottom<-h||r.top>h*1.5)return;if(r.top<h*.45)go=true;to=cl(-r.top/(r.height-h));if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(step)}};
  const size=()=>{W=innerWidth;H=innerHeight;read();draw()};size();addEventListener('resize',size);addEventListener('scroll',read,{passive:true});new IntersectionObserver(e=>{if(e[0].isIntersecting)im.forEach(i=>i.loading='eager')},{rootMargin:'80% 0px'}).observe(s)}}
+
+/* About: the heartbeat. Scrolling moves the years past, and the line is drawn up to the dot */
+{const s=$('#ages');if(s){const tr=s.querySelector('.ages-t'),wr=s.querySelector('.ages-w'),line=s.querySelector('.ages-line'),svg=line.querySelector('svg'),pa=svg.querySelector('path'),dot=s.querySelector('.ages-dot'),li=[...s.querySelectorAll('li')],skip=$('#skip3');skip.onclick=e=>{e.preventDefault();leap(()=>scrollY+$('#expect').getBoundingClientRect().top)};
+ if(!calm){s.classList.add('on');let now=0,to=0,raf=0,pt=0,span=0,W=0,P=[],mid=0;/* one beat: small bump, sharp spike, soft wave. x and height, in units of the beat */
+ const beat=[[0,0],[.1,.1],[.17,.12],[.24,0],[.33,0],[.37,-.14],[.44,1],[.52,-.42],[.57,0],[.7,0],[.8,.2],[.88,.2],[1,0]];
+ const size=()=>{W=wr.offsetWidth;const h=wr.offsetHeight,w=tr.scrollWidth,m=phone(),A=h*(m?.13:.17),B=m?90:150;mid=li[0].querySelector('b').offsetTop+li[0].querySelector('b').offsetHeight+(m?16:22);span=w-W;P=[[0,mid]];li.forEach((e,i)=>{const x0=e.offsetLeft+e.querySelector('b').offsetWidth+(m?14:44);beat.forEach(([a,b])=>P.push([x0+a*B,mid-b*A]))});P.push([w+200,mid]);svg.setAttribute('width',w+200);svg.setAttribute('height',h);pa.setAttribute('d','M'+P.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L'));read(true)};
+ const y=x=>{let i=1;while(i<P.length-1&&P[i][0]<x)i++;const a=P[i-1],b=P[i];return a[1]+(b[1]-a[1])*cl((x-a[0])/(b[0]-a[0]||1))};
+ /* each year stops in view while the line passes it, then the next one moves in */const draw=()=>{const N=li.length,f=Math.min(N-.001,now*(N-.12)),k=Math.floor(f),u=f-k,a=li[k],b=li[k+1],o=li[0].offsetLeft,x=a.offsetLeft-o+(b?(b.offsetLeft-a.offsetLeft)*smooth(cl((u-.6)/.4)):0),X=a.offsetLeft+u*a.offsetWidth*(b?1:1.12),tip=X-x;tr.style.transform=`translate3d(${(-x).toFixed(1)}px,0,0)`;line.style.width=X.toFixed(1)+'px';dot.style.transform=`translate3d(${tip.toFixed(1)}px,${y(X).toFixed(1)}px,0)`;li.forEach(e=>e.classList.toggle('in',X>e.offsetLeft-W*.24))};
+ const step=t=>{raf=0;const dt=Math.min(.05,(t-pt)/1000);pt=t;now+=(to-now)*(1-Math.exp(-dt*7));if(Math.abs(to-now)<.0003)now=to;draw();if(now!==to)raf=requestAnimationFrame(step)};
+ const read=f=>{const r=s.getBoundingClientRect(),h=innerHeight;if(f!==true&&(r.bottom<-h||r.top>h*1.5))return;to=cl((-r.top+h*.12)/(r.height-h+h*.04));if(f===true){now=to;draw()}else if(!raf&&to!==now){pt=performance.now()-16;raf=requestAnimationFrame(step)}};
+ size();addEventListener('resize',size);addEventListener('load',size);document.fonts&&document.fonts.ready.then(size);addEventListener('scroll',read,{passive:true})}}}
+/* About: one line open at a time, with its room beside it */
+{const s=$('#expect');if(s){const d=[...s.querySelectorAll('.expect-l>div')],p=[...s.querySelectorAll('.expect-p img')];d.forEach((e,i)=>{const b=e.querySelector('button'),go=()=>{d.forEach((x,j)=>{x.classList.toggle('on',j===i);x.querySelector('button').setAttribute('aria-expanded',j===i)});p.forEach((x,j)=>x.classList.toggle('on',j===i))};b.onclick=go;e.addEventListener('pointerenter',v=>{if(v.pointerType==='mouse')go()})})}}
