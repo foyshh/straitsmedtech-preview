@@ -212,10 +212,10 @@ else if($('#shots'))$('#shots').hidden=true;
 
 /* the picture you click grows into the top of the next page */
 const named=[];const plain=()=>{while(named.length)named.pop().style.viewTransitionName=''};
-addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.ctrlKey||e.metaKey||a.target)return;plain();const i=a.closest('.strip')||a.closest('.guide-items')?a.querySelector('img'):a.closest('#index')?$('.index-pics'):a.closest('#panel')?$('#shot'):null;if(i&&/products\/[\w-]+\/$/.test(a.pathname)){i.style.viewTransitionName='pic';named.push(i);try{sessionStorage.pic=1}catch(e){}}});
+addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.ctrlKey||e.metaKey||a.target)return;plain();const i=a.closest('.hx-ring')||a.closest('.guide-items')?a.querySelector('img'):a.closest('#index')?$('.index-pics'):a.closest('#panel')?$('#shot'):null;if(i&&/products\/[\w-]+\/$/.test(a.pathname)){i.style.viewTransitionName='pic';named.push(i);try{sessionStorage.pic=1}catch(e){}}});
 addEventListener('pageshow',e=>{if(e.persisted)plain()});
 
-{const o=new IntersectionObserver(e=>e.forEach(v=>{if(v.isIntersecting){v.target.querySelector('.wipe').classList.add('in');o.unobserve(v.target)}}),{threshold:.22});$$('.wipe').forEach(e=>o.observe(e.parentNode))}
+{const o=new IntersectionObserver(e=>e.forEach(v=>{if(v.isIntersecting){v.target.querySelector('.wipe').classList.add('in');o.unobserve(v.target)}}),{threshold:.02});$$('.wipe').forEach(e=>o.observe(e.parentNode))}
 
 
 /* ---------- 25 Dec 2026: the dots, the guide and the light. One set of dots runs through every page: each page turns the last page's figure into its own ---------- */
@@ -244,19 +244,12 @@ $$('.fig').forEach(el=>{const F=JSON.parse(el.querySelector('script').textConten
  size();addEventListener('resize',size);if(calm){t0=-9e9;draw(9e9);return}
  if(!over){addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5}},{passive:true});c.addEventListener('click',()=>{if(ids.length>1&&!el.classList.contains('hold')&&!el.held)turn=0;else poke=performance.now()})}
  new IntersectionObserver(e=>{seen=e[0].isIntersecting;if(seen&&!raf){if(!born){born=true;const s=figs.first?null:mem('dots');figs.first=1;if(s&&s!==F[ids[0]].d&&s.length===F[ids[0]].d.length){from=read(s)}t0=performance.now()+(over?0:150);turn=t0+5200;lastFig=F[ids[0]].d}raf=requestAnimationFrame(loop)}},{threshold:.1}).observe(c)});
-/* a question opens: the question mark turns into a tick */
-{const f=$('.fig.hold');if(f)$$('.faq details').forEach(d=>d.addEventListener('toggle',()=>f.show($('.faq details[open]')?'tick':'question')))}
-/* the equipment viewer on the wholesale page */
-{const d=$('#deck');if(d){const f=d.querySelector('.fig'),bs=[...d.querySelectorAll('.deck-l button')],say=$('#decksay'),add=$('#deckadd'),see=$('#decksee');let at=0,held=false,vis=false;
- const go=i=>{at=i;const b=bs[i];f.show(b.dataset.f);bs.forEach((o,j)=>o.setAttribute('aria-pressed',j===i));say.textContent=b.dataset.d;add.dataset.add=b.textContent;add.dataset.img=b.dataset.f;see.href=b.dataset.u;if(phone())b.parentNode.scrollTo({left:b.offsetLeft-20,behavior:'smooth'})};
- bs.forEach((b,i)=>b.onclick=()=>{held=true;go(i)});if(!calm)setInterval(()=>{if(vis&&!held&&!document.hidden)go((at+1)%bs.length)},4600);new IntersectionObserver(e=>vis=e[0].isIntersecting,{threshold:.4}).observe(d)}}
-
 /* things arrive as you reach them, each kind of page in its own way (data-mv, see move.css) */
 if(!calm){const o=new IntersectionObserver(es=>{let k=0;es.filter(e=>e.isIntersecting).forEach(e=>{const t=e.target;o.unobserve(t);t.style.animationDelay=Math.min(k++,7)*90+'ms';t.classList.add('in');t.addEventListener('animationend',()=>{t.classList.remove('pop','in');t.style.animationDelay=''},{once:true})})},{threshold:.08,rootMargin:'0px 0px -6% 0px'});
- $$('.item,.range,.faq details,.split dl div,.facts>div,.steps li,.ways>*,.contact .field,.prose>*,.tell li,.regions button,.st,.quiz-side p').forEach(e=>{e.classList.add('pop');o.observe(e)})}
+ $$('.item,.range,.faq details,.q-topics a,.split dl div,.facts>div,.steps li,.ways>*,.contact .field,.prose>*,.tell li,.regions button,.st,.quiz-side p').forEach(e=>{e.classList.add('pop');o.observe(e)})}
 
 /* scroll: the quiz opens like a door, article pictures open to full width, photos drift, the numbers in the wall of cards slide */
-const door=$('.quiz'),wideRead=$('.read-pic'),cards=$('.start-in'),tiles=$$('.strip a');
+const door=$('.quiz'),wideRead=$('.read-pic'),cards=$('.start-in'),tiles=[];
 function flow(){if(calm)return;const h=innerHeight;
  [door,wideRead].forEach(e=>{if(!e)return;const r=e.getBoundingClientRect();if(r.top>h||r.bottom<0)return;const k=1-smooth(cl((h-r.top)/(h*.75)));e.style.clipPath=k?`inset(${(k*5).toFixed(2)}% ${(k*7).toFixed(2)}% 0)`:''});
  if(cards&&phone())cards.querySelectorAll('img').forEach(i=>{const r=i.closest('.st').getBoundingClientRect();i.style.translate=((r.left-20)*-.12).toFixed(1)+'px 0'});
@@ -269,21 +262,93 @@ const sky=$('#aura');if(sky){$$('.melt+*').forEach(e=>e.prepend(sky.cloneNode(tr
   const run=t=>{requestAnimationFrame(run);if(document.hidden||t-pt<(fine?15:30))return;pt=t;ax+=(gx-ax)*.05;ay+=(gy-ay)*.05;sy+=(scrollY-sy)*.06;const w=innerWidth,h=innerHeight,s=t/1000,d=sy/h;
    [[.62,.5,.21,0],[-.5,.42,.17,2],[.38,-.55,.13,4],[-.34,-.4,.24,1]].forEach(([kx,ky,sp,ph],i)=>{const X=ax*w*kx+Math.sin(s*sp+ph+d*.9)*w*.11,Y=ay*h*ky+Math.cos(s*sp*1.2+ph+d*.7)*h*.13;L[i].forEach(e=>e.style.transform=`translate3d(${X.toFixed(1)}px,${Y.toFixed(1)}px,0)`)})};requestAnimationFrame(run)}}
 
-/* the guide: a dot that goes ahead of you to the next thing worth looking at. It waits by the title, walks through the rooms, lands on Singapore, and ends at the button */
-const gd=$('#guide');if(gd&&!calm){const ds=[...gd.children],n=ds.length,pos=ds.map(()=>[-40,innerHeight*.5]);let raf=0,pt=0,big=1;
+/* the guide: a soft bead of light, almost not there, that drifts ahead of you to the next thing worth looking at. It waits by the title, walks through the rooms, lands on Singapore, and ends at the button */
+const gd=$('#guide');if(gd&&!calm){const ds=[...gd.children],n=ds.length,pos=ds.map(()=>[-40,innerHeight*.5]);let raf=0,pt=0,big=1,aim=null,held=null,since=0,vx=0,vy=0;
  try{const s=JSON.parse(mem('guide')||'0');if(s)pos.forEach(p=>{p[0]=s[0]*innerWidth;p[1]=s[1]*innerHeight})}catch(e){}
  const stops=$$('main h1,main h2:not(.sm),.quiz fieldset,.end .btn'),wd=$('#world');
  const goal=()=>{const h=innerHeight,w=innerWidth,b=document.body.classList;if(b.contains('menu')||bag.open)return null;const m=phone()?11:20;
   if(open!==null){const e=$('#panel .btn');if(e){const r=e.getBoundingClientRect();return[r.left-(phone()?10:18),r.top+r.height/2,1]}}
   if(build){const r=build.getBoundingClientRect();if(r.top<h*.35&&r.bottom>h*1.02){const q=roomAt();if(q)return[q.left+q.width/2,q.top-(q.width<30?0:2),q.width<30?1.2:1]}
    if(wd){const v=wd.getBoundingClientRect(),c=$('#globe').getBoundingClientRect();if(sgAt&&v.top<h*.98&&v.bottom>h*.45&&c.top+sgAt[1]>0)return[c.left+sgAt[0],c.top+sgAt[1],1.1]}}
+  const hx=$('#spiral');if(hx&&!phone()){const r=hx.getBoundingClientRect();if(r.top<h*.3&&r.bottom>h*.7){const e=hx.querySelector('.hx-l .on');if(e){const q=e.getBoundingClientRect();return[q.left-16,q.top+q.height/2,1]}}}
   if(index){const r=index.getBoundingClientRect();if(r.top<h*.45&&r.bottom>h*.55){const e=index.querySelector('li.on b');if(e){const q=e.getBoundingClientRect();return[q.left-m,q.top+q.height/2,1]}}}
   let s=null;for(const e of stops){if(e.hidden)continue;const r=e.getBoundingClientRect();if(!r.width)continue;if(r.top<h*.7)s=[e,r]}
   if(!s)return[phone()?9:w*.02,h*.5,.8];const[e,r]=s,lh=e.tagName==='H1'||e.tagName==='H2'?Math.min(r.height,parseFloat(getComputedStyle(e).fontSize)*1.1):e.tagName==='FIELDSET'?34:r.height;
   if(r.top+lh/2<(phone()?70:96))return[phone()?8:Math.min(w*.022,r.left-14),h*.46,.8];return[Math.max(8,r.left-m),r.top+lh/2,1]};
- const run=t=>{raf=0;const d=Math.min(48,t-(pt||t-16));pt=t;const g=goal();gd.classList.toggle('off',!g);let far=0;if(g){big+=(g[2]-big)*.1;const p=pos[0];p[0]+=(g[0]-p[0])*(1-Math.exp(-d/150));p[1]+=(g[1]-p[1])*(1-Math.exp(-d/95));far=Math.abs(g[0]-p[0])+Math.abs(g[1]-p[1]);
-   for(let i=1;i<n;i++){const a=pos[i-1],b=pos[i],k=1-Math.exp(-d/34);b[0]+=(a[0]-b[0])*k;b[1]+=(a[1]-b[1])*k}
+ const run=t=>{raf=0;const d=Math.min(48,t-(pt||t-16));pt=t;let g=goal();/* wait a moment before leaving for a new place, so it never darts about */if(g){if(!aim||Math.hypot(g[0]-aim[0],g[1]-aim[1])>70){if(!held||Math.hypot(g[0]-held[0],g[1]-held[1])>70)since=t;held=g;if(aim&&t-since<420)g=aim;else aim=g}else{aim=g;held=null}}gd.classList.toggle('off',!g);let far=0;if(g){big+=(g[2]-big)*.1;const p=pos[0];/* a slow spring: it starts gently as well as stopping gently */for(let q=0;q<2;q++){const w=.0042,D=d/2;vx+=((g[0]-p[0])*w*w-vx*2*w)*D;vy+=((g[1]-p[1])*w*w-vy*2*w)*D;p[0]+=vx*D;p[1]+=vy*D}far=Math.abs(g[0]-p[0])+Math.abs(g[1]-p[1]);
+   for(let i=1;i<n;i++){const a=pos[i-1],b=pos[i],k=1-Math.exp(-d/70);b[0]+=(a[0]-b[0])*k;b[1]+=(a[1]-b[1])*k}
    far+=Math.abs(pos[n-1][0]-pos[0][0])+Math.abs(pos[n-1][1]-pos[0][1]);ds.forEach((e,i)=>e.style.transform=`translate3d(${pos[i][0].toFixed(1)}px,${pos[i][1].toFixed(1)}px,0) scale(${i?1-i/n*.8:big})`)}
   gd.classList.toggle('rest',far<3);raf=requestAnimationFrame(run)};
  raf=requestAnimationFrame(run);addEventListener('pagehide',()=>mem('guide',JSON.stringify([pos[0][0]/innerWidth,pos[0][1]/innerHeight])))}
 addEventListener('pagehide',()=>{if(lastFig)mem('dots',lastFig)});
+
+/* ---------- 25 Dec 2026, late: real product photos that break into coloured dots or tiles and close again as the next photo.
+   <div class="pix" data-k="dots|tiles"><img ...><canvas><script>[{i,n,u}]</script></div>. No WebGL or reduced motion: the plain photo stays ---------- */
+const PIXV='attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
+const PIXF=`precision highp float;varying vec2 v;uniform sampler2D A,B;uniform float p,born,n,round_,lens,asp;uniform vec2 m;
+float h(vec2 c){return fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453);}
+vec3 at(sampler2D t,vec2 u){return min(texture2D(t,clamp(u,.002,.998)).rgb*1.025,1.);}
+vec3 rich(vec3 c,vec2 u){float l=dot(c,vec3(.3,.59,.11)),s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));
+ vec3 hue=mix(mix(vec3(.16,.42,.95),vec3(.10,.70,.78),smoothstep(.1,.9,u.y)),vec3(.47,.40,.95),smoothstep(.35,1.,u.x)*.8);
+ vec3 tone=l<.5?mix(vec3(.07,.13,.30),hue,l*2.):mix(hue,vec3(1.),smoothstep(.5,1.,l)*.92);
+ vec3 sat=clamp(mix(vec3(l),c,1.5),0.,1.);return mix(mix(tone,sat,smoothstep(.10,.34,s)),vec3(1.),smoothstep(.955,.992,l));}
+void main(){vec2 c=floor(v*n),u=(c+.5)/n,f=fract(v*n)-.5;float r=h(c);
+ float order=(u.x*.55+(1.-u.y)*.45)*.72+r*.28,q=clamp((p*1.75-order*.75),0.,1.);
+ float k=smoothstep(0.,.30,q)*(1.-smoothstep(.70,1.,q));
+ vec2 d=u-m;float L=lens*(1.-smoothstep(.10,.24,length(d)+(r-.5)*.05));k=max(k,L*.9);
+ float side=smoothstep(.44,.56,q);vec3 sharp=q<.5?at(A,v):at(B,v),cell=rich(mix(at(A,u),at(B,u),side),u);
+ float l=dot(cell,vec3(.3,.59,.11)),grow=mix(.80,mix(.47,.33,l),smoothstep(.15,.8,k));
+ grow*=smoothstep(0.,1.,clamp(born*2.-r-(1.-u.y)*.4,0.,1.));
+ float e=1.2*n/asp,dist=mix(max(abs(f.x),abs(f.y))+.03,length(f),round_),mask=1.-smoothstep(grow-e,grow+e,dist);
+ vec3 dots=mix(vec3(1.),cell,mask);gl_FragColor=vec4(mix(sharp,dots,smoothstep(0.,.22,k)),1.);}`;
+$$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textContent),cv=el.querySelector('canvas'),cap=el.querySelector('.pix-n'),im0=el.querySelector('img'),root=im0.getAttribute('src').replace(/img\/.*$/,'');
+ const g=!calm&&cv.getContext('webgl',{alpha:false,antialias:false,powerPreference:'low-power'});if(!g){el.classList.add('plain');el.show=i=>{im0.src=root+'img/'+S[i].i+'.webp'};return}
+ const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))console.error(g.getShaderInfoLog(o));return o},P=g.createProgram();
+ g.attachShader(P,sh(g.VERTEX_SHADER,PIXV));g.attachShader(P,sh(g.FRAGMENT_SHADER,PIXF));g.linkProgram(P);if(!g.getProgramParameter(P,g.LINK_STATUS)){el.classList.add('plain');return}g.useProgram(P);
+ g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);const a=g.getAttribLocation(P,'a');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
+ const U={};['A','B','p','born','n','round_','lens','asp','m'].forEach(k=>U[k]=g.getUniformLocation(P,k));g.uniform1i(U.A,0);g.uniform1i(U.B,1);
+ const T={},dots=el.dataset.k==='dots',D=dots?2900:2300,rest=dots?4200:3600;
+ const load=i=>T[i]||(T[i]=new Promise((ok,no)=>{const m=new Image;m.onload=()=>{const t=g.createTexture();g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGB,g.RGB,g.UNSIGNED_BYTE,m);[[g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE],[g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE],[g.TEXTURE_MIN_FILTER,g.LINEAR],[g.TEXTURE_MAG_FILTER,g.LINEAR]].forEach(q=>g.texParameteri(g.TEXTURE_2D,...q));ok(t)};m.onerror=no;m.src=root+'img/'+S[i].i+'.webp'}));
+ let at=0,A=null,B=null,t0=0,busy=false,first=true,seen=false,raf=0,next=0,want=-1,lens=0,goal=0,mx=.5,my=.5,gx=.5,gy=.5;
+ const size=()=>{const w=Math.round(Math.min(cv.clientWidth*Math.min(devicePixelRatio||1,2),1200));if(w&&cv.width!==w){cv.width=cv.height=w;g.viewport(0,0,w,w)}g.uniform1f(U.asp,w||1);g.uniform1f(U.n,dots?(phone()?54:66):(phone()?38:46));kick()};
+ const bind=()=>{g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,A);g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,B)};
+ const name=()=>{if(cap){cap.textContent=S[at].n;if(el.href!==undefined&&S[at].u)el.href=S[at].u}};
+ async function go(i){if(busy){want=i;return}busy=true;try{const t=await load(i);A=B||t;B=t;at=i;t0=performance.now();bind();name();kick();if(S.length>1)load((i+1)%S.length).catch(()=>{})}catch(e){busy=false}}
+ function draw(t){raf=0;if(!B||!seen)return;let p=1,born=1;if(busy){const x=cl((t-t0)/D);p=first?.5+x*.5:x;born=first?cl(x*2.2):1;if(x>=1){busy=false;first=false;next=t+rest;if(want>=0){const w=want;want=-1;if(w!==at)go(w)}}}
+  lens+=(goal-lens)*.07;mx+=(gx-mx)*.12;my+=(gy-my)*.12;g.uniform1f(U.p,p);g.uniform1f(U.born,born);g.uniform1f(U.round_,dots?1:0);g.uniform1f(U.lens,lens);g.uniform2f(U.m,mx,my);g.drawArrays(g.TRIANGLES,0,3);
+  if(!el.classList.contains('live'))el.classList.add('live');if(busy||goal||lens>.004)kick()}
+ function kick(){if(!raf&&seen)raf=requestAnimationFrame(draw)}
+ el.show=i=>{el.held=true;if(i!==at||want>=0)go(i)};
+ const put=e=>{const r=cv.getBoundingClientRect();gx=(e.clientX-r.left)/r.width;gy=(e.clientY-r.top)/r.height;if(lens<.02){mx=gx;my=gy}};
+ el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){put(e);goal=1;kick()}});el.addEventListener('pointerleave',()=>goal=0);
+ el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){put(e);goal=1;kick();setTimeout(()=>goal=0,900)}});
+ addEventListener('resize',size);cv.addEventListener('webglcontextlost',()=>{el.classList.add('plain');el.classList.remove('live')});
+ new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;if(seen){size();if(!B&&!busy)go(0);kick()}},{threshold:.15}).observe(cv);
+ if(S.length>1)setInterval(()=>{if(seen&&!busy&&!el.held&&!document.hidden&&goal<.5&&performance.now()>next)go((at+1)%S.length)},400)});
+
+/* the equipment viewer on the wholesale page */
+{const d=$('#deck');if(d){const f=d.querySelector('.pix'),bs=[...d.querySelectorAll('.deck-l button')],say=$('#decksay'),add=$('#deckadd'),see=$('#decksee');let at=0,held=false,vis=false;
+ const go=i=>{at=i;const b=bs[i];f.show(i);bs.forEach((o,j)=>o.setAttribute('aria-pressed',j===i));say.textContent=b.dataset.d;add.dataset.add=b.textContent;add.dataset.img=b.dataset.f;see.href=b.dataset.u;if(phone())b.parentNode.scrollTo({left:b.offsetLeft-20,behavior:'smooth'})};f.held=true;
+ bs.forEach((b,i)=>b.onclick=()=>{held=true;go(i)});if(!calm)setInterval(()=>{if(vis&&!held&&!document.hidden)go((at+1)%bs.length)},6800);new IntersectionObserver(e=>vis=e[0].isIntersecting,{threshold:.4}).observe(d)}}
+
+/* the ranges as a spiral. Scrolling turns it and lifts it: each card comes round from below, faces you, and climbs away */
+{const s=$('#spiral');if(s&&!calm){const ring=s.querySelector('.hx-ring'),cs=[...ring.children],ls=[...s.querySelectorAll('.hx-l a')],n=cs.length;s.classList.add('on');let now=0,to=0,raf=0,on=-1,R=0,DY=0,tilt=0,near=false;
+ const place=()=>{const small=phone(),st=(small?64:58)*Math.PI/180;cs.forEach((c,i)=>{const d=i-now,far=Math.abs(d),vis=far<(small?2.2:2.6);if(c._v!==vis){c._v=vis;c.style.visibility=vis?'':'hidden'}if(!vis)return;const a=d*st,sa=Math.sin(a);
+   c.style.zIndex=20-Math.round(far*4);c.style.transform=`perspective(1500px) translate3d(${(sa*R).toFixed(1)}px,${(d*DY).toFixed(1)}px,${((Math.cos(a)-1)*R*.9).toFixed(1)}px) rotateY(${(sa*tilt).toFixed(2)}deg)`;c.style.opacity=(d<0?cl((small?1.05:1.5)+d)*(small?1.6:2):cl((small?2.1:2.5)-far)).toFixed(3)});
+  const k=Math.max(0,Math.min(n-1,Math.round(now)));if(k!==on){on=k;cs.forEach((c,i)=>c.classList.toggle('on',i===k));ls.forEach((l,i)=>l.classList.toggle('on',i===k));$('#hxn').textContent=`${k+1} / ${n}`}};
+ const size=()=>{const w=ring.offsetWidth,h=ring.offsetHeight;R=w*(phone()?.7:.86);DY=h*(phone()?.66:.56);tilt=phone()?0:9;place()};
+ const step=()=>{raf=0;now+=(to-now)*.11;if(Math.abs(to-now)<.001)now=to;place();if(now!==to&&near)raf=requestAnimationFrame(step)};
+ const read=()=>{const r=s.getBoundingClientRect();if(r.bottom<-innerHeight||r.top>innerHeight*2)return;const x=cl(-r.top/(r.height-innerHeight))*(n-1),w=Math.floor(x);/* each card rests a moment facing you */to=w+smooth(cl((x-w-.18)/.64));if(!raf)raf=requestAnimationFrame(step)};
+ const jump=(i,b)=>{const r=s.getBoundingClientRect();scrollTo({top:r.top+scrollY+(r.height-innerHeight)*i/(n-1)+1,behavior:b||'smooth'})};
+ ls.forEach((l,i)=>l.onclick=e=>{e.preventDefault();jump(i)});cs.forEach((c,i)=>c.addEventListener('focus',()=>{if(c.matches(':focus-visible'))jump(i,'instant')}));
+ new IntersectionObserver(e=>{near=e[0].isIntersecting;if(near){cs.forEach(c=>c.querySelector('img').loading='eager');read()}},{rootMargin:'60% 0px'}).observe(s);
+ addEventListener('scroll',read,{passive:true});addEventListener('resize',()=>{size();read()});size();read()}}
+
+/* questions: pick a topic, or search them all. Every question is in the page, so it reads fine without this script */
+{const w=$('#qall');if(w){const tp=$('#qtopics'),v=$('#qview'),cats=[...v.querySelectorAll('.faq')],q=$('#qq'),bk=$('#qback'),no=$('#qnone');v.hidden=true;tp.hidden=false;bk.hidden=false;
+ const home=()=>{v.hidden=true;tp.hidden=false};
+ const open=(id,push)=>{const c=cats.find(x=>x.id===id);if(!c)return home();cats.forEach(x=>{x.hidden=x!==c;x.querySelectorAll('details').forEach(d=>{d.hidden=false;d.open=false})});no.hidden=true;tp.hidden=true;v.hidden=false;if(push){history.pushState(null,'','#'+id);const y=w.getBoundingClientRect().top;if(y<70)scrollTo({top:y+scrollY-110,behavior:'instant'});bk.focus({preventScroll:true})}};
+ const read=()=>location.hash?open(location.hash.slice(1)):home();
+ tp.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();q.value='';open(a.hash.slice(1),true)};
+ bk.onclick=()=>{q.value='';history.pushState(null,'',location.pathname);home()};addEventListener('popstate',read);
+ q.oninput=()=>{const t=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);if(!t.length)return read();let k=0;cats.forEach(c=>{let m=0;c.querySelectorAll('details').forEach(d=>{const hit=t.every(x=>d.textContent.toLowerCase().includes(x));d.hidden=!hit;d.open=false;m+=hit});c.hidden=!m;k+=m});no.hidden=!!k;tp.hidden=true;v.hidden=false};read()}}
