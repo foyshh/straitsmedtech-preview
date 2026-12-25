@@ -41,15 +41,15 @@ function tell(h){stories.forEach(t=>{const r=t.el.getBoundingClientRect();if(r.b
 
 /* building: one room for each range. Scrolling takes the camera into the first room, then it slides from room to room, always to the one next door. A click opens the range, and it stays open until Back */
 const build=$('#building'),stage=$('#stage'),lerp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>v*v*(3-2*v);let open=null,reelTo=()=>{},roomAt=()=>null;
-if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),panel=$('#panel'),close=$('#close'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let past=false,lit=-2,cam=null,raf=0,pt=0,at=0,g=0,box={};
+if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),panel=$('#panel'),close=$('#close'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let past=false,lit=-2,cam=null,raf=0,pt=0,at=0,dip=0,g=0,box={},vel={};
  const run=r=>r.height-innerHeight*(1+TAIL);
- const size=()=>{const W=stage.offsetWidth,H=stage.offsetHeight,p=phone(),big=(p?.94:.56)*W/(M[0].w/100);/* the building is laid out at the size it has when the camera is inside a room, and made smaller for the view from outside: photos are never enlarged, so they stay sharp */scene.style.width=big+'px';box={sw:big,sh:big*.5625,x:scene.offsetLeft,y:scene.offsetTop,W,H,p,out:(p?1.28*W:Math.min(.76*W,(H-32)*1.72))/big}};size();
+ const size=()=>{const W=stage.offsetWidth,H=stage.offsetHeight,p=phone(),big=(p?.94:.56)*W/(M[0].w/100);/* the building is laid out at the size it has when the camera is inside a room, and made smaller for the view from outside: photos are never enlarged, so they stay sharp */scene.style.width=big+'px';box={row:names[0].parentNode.offsetHeight,sw:big,sh:big*.5625,x:scene.offsetLeft,y:scene.offsetTop,W,H,p,out:(p?1.28*W:Math.min(.76*W,(H-32)*1.72))/big}};size();
  /* where the camera should be: x and y are the point in the picture it looks at, s is how close. at = the room (2.5 is halfway from the third to the fourth), g = 0 outside, 1 inside */
- const aim=()=>{const{sw,x,y,W,H,p}=box,o={x:50,y:50,s:box.out,px:x,py:y};if(calm)return o;const v=open!==null?open:at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=open!==null?1:g,s=box.out;
-  return{x:50+(m.x+(q.x-m.x)*u-50)*z,y:50+(m.y+(q.y-m.y)*u-50)*z,s:Math.pow(s,1-z),px:x+((p?W*.5:W*.655)-x)*z,py:y+((p?H*.33:H*.5)-y)*z}};
- const put=c=>{const{sw,sh,x,y}=box;scene.style.transform=`translate(-50%,-50%) translate(${(c.px-x-(c.x/100-.5)*sw*c.s).toFixed(2)}px,${(c.py-y-(c.y/100-.5)*sh*c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`};
- const fly=t=>{raf=0;const k=1-Math.exp(-Math.min(50,t-pt)/95);pt=t;const o=aim();let far=0;for(const i in o){const d=o[i]-cam[i];cam[i]+=d*k;far=Math.max(far,Math.abs(d)*(i==='x'||i==='y'?8:i==='s'?300:1))}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
- const place=cut=>{if(!cam||calm||cut===true){cam=aim();return put(cam)}if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(fly)}};
+ const aim=()=>{const{sw,x,y,W,H,p}=box,o={x:50,y:50,s:box.out,px:x,py:y,a:at};if(calm)return o;const v=open!==null?open:at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=open!==null?1:g,s=box.out,/* between two rooms the camera pulls back a little, moves across, and goes in again. Further for the long move to the next floor */back=open!==null?0:dip*(Math.abs(q.x-m.x)>30?.52:.32)*z;
+  return{x:50+(m.x+(q.x-m.x)*u-50)*z,y:50+(m.y+(q.y-m.y)*u-50)*z,s:Math.pow(s,1-z)*(1-back),a:at,px:x+((p?W*.5:W*.655)-x)*z,py:y+((p?H*.33:H*.5)-y)*z}};
+ const put=c=>{const{sw,sh,x,y}=box;reel.style.transform=`translateY(${(-c.a*box.row).toFixed(2)}px)`;scene.style.transform=`translate(-50%,-50%) translate(${(c.px-x-(c.x/100-.5)*sw*c.s).toFixed(2)}px,${(c.py-y-(c.y/100-.5)*sh*c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`};
+ const fly=t=>{raf=0;const dt=Math.min(.05,(t-pt)/1000),W=7.5,ex=Math.exp(-W*dt);pt=t;const o=aim();let far=0;/* a soft spring: it speeds up and slows down gently, never jumps */for(const i in o){const d=cam[i]-o[i],v=vel[i]||0,j=(v+W*d)*dt,w=i==='x'||i==='y'?8:i==='s'||i==='a'?300:1;vel[i]=(v-W*j)*ex;cam[i]=o[i]+(d+j)*ex;far=Math.max(far,Math.abs(cam[i]-o[i])*w,Math.abs(vel[i])*w*.05)}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
+ const place=cut=>{if(!cam||calm||cut===true){vel={};cam=aim();return put(cam)}if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(fly)}};
  const light=i=>{if(i===lit)return;lit=i;scene.classList.toggle('deep',i>=0&&!calm);rooms.forEach(e=>e.classList.toggle('on',+e.dataset.i===i));names.forEach((e,j)=>e.classList.toggle('on',j===(i<0?past?n-1:0:i)))};
  roomAt=()=>{const e=names[lit<0?past?n-1:0:lit];return open===null&&e?e.querySelector('b').getBoundingClientRect():null};
  const show=i=>{const m=M[i];open=i;panel.innerHTML=`<div class="pn"><h3>${m.n}</h3><p class="pn-lead">${m.i}</p><div class="acts"><a class="btn" href="contact/?need=${m.s}">Get a quote</a><a class="txt" href="${m.u}">Order codes</a></div><ul>${m.l.map(([t,g,u,d])=>`<li><a href="${u}"><img src="img/${g}-s.webp" alt="" width="420" height="420"><b>${t}</b><span>${d}</span></a></li>`).join('')}</ul><h4>Good to know</h4>${m.q.map(([q,a])=>`<div class="pn-q"><b>${q}</b><p>${a}</p></div>`).join('')}<div class="acts"><button type="button" class="btn ghost" data-back>Back to all ranges</button></div></div>`;panel.scrollTop=0;
@@ -65,7 +65,7 @@ if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#
   if(open!==null&&(r.top>h*.5||r.bottom<h*.5))shut();
   if(!calm){const p=smooth(cl(-q/(h*.95))),x=cl((q-run(r))/(h*TAIL)),e=x*x*(3-2*x);
    pan.style.transform=p||x?`scale(${((1+p*.9)*(1-e*.97)).toFixed(4)})`:'';pan.style.transformOrigin=phone()?'50% 46%':'63.5% 52%';pan.style.opacity=(1-cl((x-.72)/.28)).toFixed(3);side.style.opacity=x?(1-cl(x*2.4)).toFixed(3):''}
-  const w=q/run(r)*ALL-IN,f=lerp(w-.5,0,n-1),k=Math.floor(f),u=f-k,e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;at=k+e;g=smooth(cl((w+.75)/.8))*(1-smooth(cl((w-n+.05)/.65)));reel.style.transform=`translateY(${-at*names[0].parentNode.offsetHeight}px)`;
+  const w=q/run(r)*ALL-IN,f=lerp(w-.5,0,n-1),k=Math.floor(f),u=f-k,t=cl((u-.1)/.8),e=t*t*t*(t*(t*6-15)+10);at=k+e;dip=Math.pow(Math.sin(Math.PI*t),2);g=smooth(cl((w+.75)/.8))*(1-smooth(cl((w-n+.05)/.65)));
   hop.classList.toggle('on',q>-h*.2&&w<n-.4&&open===null);past=w>=n;light(calm?lerp(Math.floor(w),0,n-1):w<-.3||past?-1:Math.min(n-1,Math.round(at)));if(open===null)place()};put(cam=aim())}
 /* a jump past a long section: the page fades across instead of racing through it */
 function leap(to){const go=()=>scrollTo({top:to(),behavior:'instant'});if(document.startViewTransition&&!calm)document.startViewTransition(()=>{go();return new Promise(r=>setTimeout(r,60))});else go()}
@@ -120,12 +120,13 @@ if(world){const D=JSON.parse($('#globedata').textContent),c=$('#globe'),x=c.getC
 
 /* scroll */
 const wideTop=$('.wide-media'),steps=$('.steps ol'),fill=$('#fill'),fab=$('#fab'),end=$('.end')||$('#quiz')||$('footer'),lens=$('#lens'),soft=$$('.split-pic img');let last=scrollY,words=[];
+/* How an order works: the line draws itself once it is in view */
+if(steps&&!calm){steps.classList.add('wait');new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();steps.classList.remove('wait')}},{rootMargin:'0px 0px -22% 0px'}).observe(steps)}
 if(fill){fill.innerHTML=fill.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' ');words=[...fill.children]}
 let tick=false;
 function frame(){tick=false;const y=scrollY,h=innerHeight;
  tell(h);tint();
  if(wideTop&&!calm&&y<h)wideTop.style.transform=`translateY(${(y*.22).toFixed(1)}px) scale(${(1+y/h*.06).toFixed(3)})`;
- if(steps){const r=steps.getBoundingClientRect();if(!calm)steps.style.setProperty('--p',lerp((h*.88-r.top)/(h*.5),0,1))}
  if(!calm)soft.forEach(i=>{const r=i.parentNode.getBoundingClientRect();if(r.bottom>0&&r.top<h)i.style.transform=`translateY(${-10.7*lerp((h-r.top)/(h+r.height),0,1)}%) scale(1.02)`});
  reelTo();worldTo();
  if(fill){const f=fill.getBoundingClientRect(),p=(h*.86-f.top)/(f.height+h*.3);words.forEach((w,i)=>w.classList.toggle('lit',i/words.length<p))}
@@ -349,7 +350,7 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
 /* ---------- 25 Dec 2026, joined last: the scanner you fly through, the airport board beside the globe, and the wall of products on About ---------- */
 /* the scanner: scrolling carries you into the bore, and you come out in the light where the words are */
 {const s=$('.bore');if(s&&!calm){s.classList.add('on');const pic=$('#bore'),inn=pic.querySelector('.bore-in'),say=s.querySelector('.bore-say'),p0=$('#boresay'),head=s.querySelector('.bore-h');p0.setAttribute('aria-label',p0.textContent);p0.innerHTML=p0.textContent.split(' ').map(w=>`<span aria-hidden="true">${w}</span>`).join(' ');const ws=[...p0.children];
- let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=m?[.4373,.68,.0828,.2071,1300/2310]:[.5,.6735,.0627,.1568,2200/1237],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
+ let G=null,now=0,to=0,raf=0;const size=()=>{const m=phone(),W=innerWidth,H=s.firstElementChild.offsetHeight,C=m?[.4985,.5085,.118,.295,1300/2302]:[.5,.6735,.0627,.1568,2200/1237],w=Math.max(W,H*C[4]),h=w/C[4],x=Math.max(W-w,Math.min(0,W/2-C[0]*w)),y=Math.max(H-h,Math.min(0,H/2-C[1]*h));
   Object.assign(pic.style,{width:w+'px',height:h+'px',left:x+'px',top:y+'px',transformOrigin:`${C[0]*100}% ${C[1]*100}%`});Object.assign(inn.style,{width:C[3]*100+'%',left:(C[0]-C[3]/2)*100+'%',top:(C[1]*h-C[3]*w/2)/h*100+'%'});
   const bx=x+C[0]*w,by=y+C[1]*h;G={dx:W/2-bx,dy:H/2-by,S:Math.hypot(W,H)/2/(C[2]*w)*1.18};draw()};
  const draw=()=>{const p=now,z=cl((p-.1)/.52),e=z*z*(1.6-.6*z),k=Math.pow(G.S,e),c=smooth(cl(z*1.5));pic.style.transform=`translate3d(${(G.dx*c).toFixed(1)}px,${(G.dy*c).toFixed(1)}px,0) scale(${k.toFixed(4)})`;pic.style.visibility=z>=1?'hidden':'';inn.style.opacity=(1-cl((z-.12)/.3)).toFixed(3);
@@ -374,7 +375,7 @@ $$('.pix').forEach(el=>{const S=JSON.parse(el.querySelector('script').textConten
  const rn=i=>{const v=Math.sin(i*91.7+4.1)*43758.5453;return v-Math.floor(v)},at=im.map((e,i)=>{const a=i*2.39996+.5;return[Math.cos(a),Math.sin(a),.98+rn(i)*.55]});
  const nums=fs.map(f=>{const t=f.querySelector('dt'),v=parseInt(t.textContent),x=t.textContent.replace(/\d/g,'');t.setAttribute('aria-label',t.textContent);return{f,t,v,x,shown:''}});
  const draw=()=>{const z=now*(n*GAP+DEEP*.2)-DEEP*.35;im.forEach((e,i)=>{const d=i*GAP-z,on=d>-20&&d<DEEP*1.9;if(e._o!==on){e._o=on;e.style.visibility=on?'':'hidden'}if(!on)return;const k=560/(d+560),[x,y,r]=at[i],m=phone();e.style.transform=`translate3d(${(x*r*W*(m?.6:.56)*k).toFixed(1)}px,${(y*r*H*.56*k).toFixed(1)}px,0) scale(${(k*1.25).toFixed(4)})`;e.style.zIndex=Math.round(2000-d/2);e.style.opacity=(cl((DEEP*1.9-d)/700)*cl((d+20)/130)).toFixed(3)});
-  nums.forEach((q,i)=>{const L=nums.length,u=now*L-i,a=(i?smooth(cl((u+.12)/.24)):1)*(i<L-1?1-smooth(cl((u-.88)/.24)):1);q.f.style.opacity=a.toFixed(3);q.f.style.transform=`scale(${(.82+.18*Math.min(1,a+(u>.5?1:0))+Math.max(0,u-.6)*.22).toFixed(4)})`;const c=Math.round(q.v*(1-Math.pow(1-cl(i?(u+.05)/.42:(now+ent)/.12),3)))+q.x;if(c!==q.shown){q.shown=c;q.t.textContent=c}})};let ent=0;
- const step=()=>{raf=0;now+=(to-now)*.1;if(Math.abs(to-now)<.0004)now=to;draw();if(now!==to)raf=requestAnimationFrame(step)};
- const read=()=>{const r=s.getBoundingClientRect(),h=innerHeight;if(r.bottom<-h||r.top>h*1.5)return;ent=cl(1-r.top/(h*.8))*.12;to=cl(-r.top/(r.height-h));if(!raf)raf=requestAnimationFrame(step)};
+  nums.forEach((q,i)=>{const L=nums.length,u=now*L-i,a=(i?smooth(cl((u+.12)/.24)):1)*(i<L-1?1-smooth(cl((u-.88)/.24)):1);q.f.style.opacity=a.toFixed(3);q.f.style.transform=`scale(${(.82+.18*Math.min(1,a+(u>.5?1:0))+Math.max(0,u-.6)*.22).toFixed(4)})`;const c=Math.round(q.v-100+cnt)+q.x;if(c!==q.shown){q.shown=c;q.t.textContent=c}})};/* the number starts at 600+ and climbs to 700+ as you go through, never faster than about three seconds */let cnt=0,pt=0;
+ const step=t=>{raf=0;const dt=Math.min(.05,(t-pt)/1000);pt=t;now+=(to-now)*(1-Math.exp(-dt*6.3));if(Math.abs(to-now)<.0004)now=to;const goal=100*cl((now-.03)/.72);cnt=goal>cnt?Math.min(goal,cnt+dt*32):Math.max(goal,cnt-dt*90);draw();if(now!==to||cnt!==goal)raf=requestAnimationFrame(step)};
+ const read=()=>{const r=s.getBoundingClientRect(),h=innerHeight;if(r.bottom<-h||r.top>h*1.5)return;to=cl(-r.top/(r.height-h));if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(step)}};
  const size=()=>{W=innerWidth;H=innerHeight;read();draw()};size();addEventListener('resize',size);addEventListener('scroll',read,{passive:true});new IntersectionObserver(e=>{if(e[0].isIntersecting)im.forEach(i=>i.loading='eager')},{rootMargin:'80% 0px'}).observe(s)}}

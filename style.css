@@ -495,3 +495,10 @@ html:not(.js) .world{margin-top:0}
 .bore.on .bore-h h2{font-weight:300;letter-spacing:-.045em;line-height:1}
 @media(min-width:901px){.scene{top:52%}.hero-copy{bottom:clamp(4.5rem,17vh,11rem)}.fly.on{height:190svh}}
 @media(max-width:900px){.scene,.stage.open .scene{width:128vw;top:calc(25svh + 34vw)}.hero-copy{bottom:clamp(4rem,13svh,7rem)}.fly.on{height:180svh}}
+
+/* ---------- 25 Dec 2026, version 19: the camera layer, the line that draws itself, 600+ to 700+, Contact, phone hero ---------- */
+.scene{will-change:transform}
+.steps ol::before{transition:transform 4s cubic-bezier(.45,.05,.4,1)}.steps ol.wait::before{transform:scaleX(0)}
+.contact{grid-template-columns:1.9fr 1fr}.ways>*{padding:.8rem 0}.ways span{font-size:.86rem}.ways b{font-size:1.12rem}
+@media(min-width:901px){.build{height:calc(100svh + 9*40svh + 60svh)}.fly.on{height:225svh}.contact-page .top.with{grid-template-columns:minmax(0,1fr) 50vw;min-height:min(70svh,42rem)}.contact-page .top.with>:is(.fig,.pix){height:min(62svh,37rem)}}
+@media(max-width:900px){.build{height:calc(100svh + 9*32svh + 60svh)}.fly.on{height:215svh}.steps ol.wait::before{transform:scaleY(0)}.contact{grid-template-columns:1fr}.contact-page .top.with>:is(.fig,.pix){height:42svh}.hero .acts{display:none}}
