@@ -462,7 +462,7 @@ html:not(.js) .world{margin-top:0}
 /* ---------- 25 Dec 2026, later: one film, a room for every range, skip buttons, two moving rows ---------- */
 .hero .still{opacity:0;transform:scale(1.02);transition:opacity 1.4s ease,transform 7s linear;animation:none!important}.hero .still.on{opacity:1;transform:scale(1.1)}
 /* second page: bold, and shorter */
-.bore-h h2{font-weight:650;letter-spacing:-.04em}.bore.on{height:235svh}.bore.on .bore-h{width:auto;right:0;left:0;top:clamp(4.6rem,12vh,7.4rem);text-align:center}.bore.on .bore-h h2{font-size:clamp(2.6rem,min(5.4vw,10vh),6.8rem);line-height:.98}
+.bore.on{height:235svh}.bore.on .bore-h{width:auto;right:0;left:0;top:clamp(4.6rem,12vh,7.4rem);text-align:center}.bore.on .bore-h h2{font-size:clamp(2.6rem,min(5.4vw,10vh),6.8rem);line-height:.98}
 /* the building */
 .build{--sw:min(78vw,calc((100svh - 2rem)*2.5))}.scene{aspect-ratio:4814/1890}.scene>img{-webkit-mask-image:none;mask-image:none}.scene .room::after{content:none}.scene .room::before{content:none}.room{cursor:pointer}.pan{will-change:transform}
 @media(max-width:900px){.scene,.stage.open .scene{width:196vw;top:calc(22svh + 30vw)}}
@@ -489,3 +489,9 @@ html:not(.js) .world{margin-top:0}
 @media(max-width:900px){.hx.on .jumps{left:auto;right:5.3rem;translate:none;bottom:1.35rem}#hxn{display:none}.jump{height:42px;padding:0 1.05rem;font-size:.95rem}}
 .vol .run a span,.vol .run a:hover span{padding:0;box-shadow:none;background:none;aspect-ratio:auto}
 .vol .run img{aspect-ratio:1}.vol .run a{width:clamp(9.5rem,min(14.5vw,30vh),16rem)}
+
+/* ---------- 25 Dec 2026, last round: nine rooms with sharp photos, the site's own light type on the second page, hero words higher, a short About ---------- */
+.scene,.stage.open .scene{aspect-ratio:16/9;width:var(--sw);--sw:min(76vw,calc((100svh - 2rem)*1.72))}.room{overflow:hidden;border-radius:0}.scene .room img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;-webkit-mask-image:none;mask-image:none}
+.bore.on .bore-h h2{font-weight:300;letter-spacing:-.045em;line-height:1}
+@media(min-width:901px){.scene{top:52%}.hero-copy{bottom:clamp(4.5rem,17vh,11rem)}.fly.on{height:190svh}}
+@media(max-width:900px){.scene,.stage.open .scene{width:128vw;top:calc(25svh + 34vw)}.hero-copy{bottom:clamp(4rem,13svh,7rem)}.fly.on{height:180svh}}

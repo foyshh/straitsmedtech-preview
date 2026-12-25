@@ -43,12 +43,12 @@ function tell(h){stories.forEach(t=>{const r=t.el.getBoundingClientRect();if(r.b
 const build=$('#building'),stage=$('#stage'),lerp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=v=>v*v*(3-2*v);let open=null,reelTo=()=>{},roomAt=()=>null;
 if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#pan'),side=$('.build .side'),panel=$('#panel'),close=$('#close'),rooms=$$('.room'),reel=$('#reel'),names=[...reel.querySelectorAll('a')],n=names.length,TAIL=.6,IN=.9,ALL=n+IN+.7,hop=$('#skip1');let past=false,lit=-2,cam=null,raf=0,pt=0,at=0,g=0,box={};
  const run=r=>r.height-innerHeight*(1+TAIL);
- const size=()=>{box={sw:scene.offsetWidth,sh:scene.offsetHeight,x:scene.offsetLeft,y:scene.offsetTop,W:stage.offsetWidth,H:stage.offsetHeight,p:phone()}};size();
+ const size=()=>{const W=stage.offsetWidth,H=stage.offsetHeight,p=phone(),big=(p?.94:.56)*W/(M[0].w/100);/* the building is laid out at the size it has when the camera is inside a room, and made smaller for the view from outside: photos are never enlarged, so they stay sharp */scene.style.width=big+'px';box={sw:big,sh:big*.5625,x:scene.offsetLeft,y:scene.offsetTop,W,H,p,out:(p?1.28*W:Math.min(.76*W,(H-32)*1.72))/big}};size();
  /* where the camera should be: x and y are the point in the picture it looks at, s is how close. at = the room (2.5 is halfway from the third to the fourth), g = 0 outside, 1 inside */
- const aim=()=>{const{sw,x,y,W,H,p}=box,o={x:50,y:50,s:1,px:x,py:y};if(calm)return o;const v=open!==null?open:at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=open!==null?1:g,s=Math.min((p?.94:.56)*W/(sw*m.w/100),p?6:7);
-  return{x:50+(m.x+(q.x-m.x)*u-50)*z,y:50+(m.y+(q.y-m.y)*u-50)*z,s:Math.pow(s,z),px:x+((p?W*.5:W*.655)-x)*z,py:y+((p?H*.33:H*.5)-y)*z}};
+ const aim=()=>{const{sw,x,y,W,H,p}=box,o={x:50,y:50,s:box.out,px:x,py:y};if(calm)return o;const v=open!==null?open:at,k=Math.min(n-1,Math.floor(v)),m=M[k],q=M[Math.min(n-1,k+1)],u=v-k,z=open!==null?1:g,s=box.out;
+  return{x:50+(m.x+(q.x-m.x)*u-50)*z,y:50+(m.y+(q.y-m.y)*u-50)*z,s:Math.pow(s,1-z),px:x+((p?W*.5:W*.655)-x)*z,py:y+((p?H*.33:H*.5)-y)*z}};
  const put=c=>{const{sw,sh,x,y}=box;scene.style.transform=`translate(-50%,-50%) translate(${(c.px-x-(c.x/100-.5)*sw*c.s).toFixed(2)}px,${(c.py-y-(c.y/100-.5)*sh*c.s).toFixed(2)}px) scale(${c.s.toFixed(4)})`};
- const fly=t=>{raf=0;const k=1-Math.exp(-Math.min(50,t-pt)/95);pt=t;const o=aim();let far=0;for(const i in o){const d=o[i]-cam[i];cam[i]+=d*k;far=Math.max(far,Math.abs(d)*(i==='x'||i==='y'?cam.s*8:1))}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
+ const fly=t=>{raf=0;const k=1-Math.exp(-Math.min(50,t-pt)/95);pt=t;const o=aim();let far=0;for(const i in o){const d=o[i]-cam[i];cam[i]+=d*k;far=Math.max(far,Math.abs(d)*(i==='x'||i==='y'?8:i==='s'?300:1))}if(far<.05)cam=o;put(cam);if(far>=.05)raf=requestAnimationFrame(fly)};
  const place=cut=>{if(!cam||calm||cut===true){cam=aim();return put(cam)}if(!raf){pt=performance.now()-16;raf=requestAnimationFrame(fly)}};
  const light=i=>{if(i===lit)return;lit=i;scene.classList.toggle('deep',i>=0&&!calm);rooms.forEach(e=>e.classList.toggle('on',+e.dataset.i===i));names.forEach((e,j)=>e.classList.toggle('on',j===(i<0?past?n-1:0:i)))};
  roomAt=()=>{const e=names[lit<0?past?n-1:0:lit];return open===null&&e?e.querySelector('b').getBoundingClientRect():null};
@@ -195,12 +195,12 @@ if(form){const need=new URLSearchParams(location.search).get('need');if(need){co
 const gm=$('#gmore');if(gm)gm.onclick=()=>{const l=$$('[data-more]');l.forEach(x=>x.hidden=false);gm.remove();l[0].focus()};
 const fun=$('#fun');if(fun){const f=[...fun.querySelectorAll('div')];let i=0;$('#funnext').onclick=()=>{f[i].hidden=true;i=(i+1)%f.length;f[i].hidden=false}}
 
-/* the film at the top. It is shown only once it is really playing. If a browser holds it back, it is tried again at the first touch or scroll, and until then the stills take turns, so the top of the page always moves */
-const film=$('#film');if(film&&!calm&&!(phone()&&film.parentNode.querySelector('picture'))){const top=film.closest('.sc');let seen=true,still=0;film.muted=true;film.src=phone()&&film.dataset.small||film.dataset.src;
+/* the film at the top. It is shown only once it is really playing. If a browser holds it back, it is tried again at the first touch or scroll, and until then its first frame is shown */
+const film=$('#film');if(film&&!calm&&!(phone()&&film.parentNode.querySelector('picture'))){let seen=true;film.muted=true;film.src=phone()&&film.dataset.small||film.dataset.src;
  const go=()=>{const on=seen&&!document.hidden;if(on&&film.paused)film.play().catch(()=>{});else if(!on&&!film.paused)film.pause()};
- film.addEventListener('playing',()=>{film.classList.add('on');clearInterval(still);still=-1});film.addEventListener('canplay',go);film.load();go();
+ film.addEventListener('playing',()=>{film.classList.add('on')});film.addEventListener('canplay',go);film.load();go();
  ['touchstart','touchend','pointerdown','keydown','scroll'].forEach(k=>addEventListener(k,go,{passive:true}));document.addEventListener('visibilitychange',go);new IntersectionObserver(e=>{seen=e[0].isIntersecting;go()}).observe(film);
- if(top)setTimeout(()=>{if(still||film.classList.contains('on'))return;const s=phone()?'-s':'',im=[film.previousElementSibling],box=film.parentNode;for(let i=1;i<6;i++){const m=new Image;m.alt='';m.className='still';m.src=`img/film-${i}${s}.webp`;box.insertBefore(m,film);im.push(m)}let k=0;const turn=()=>{k=(k+1)%im.length;im.forEach((m,i)=>i&&m.classList.toggle('on',i===k))};turn();still=setInterval(turn,4600)},3500)}
+}
 
 /* the picture you click grows into the top of the next page */
 const named=[];const plain=()=>{while(named.length)named.pop().style.viewTransitionName=''};
