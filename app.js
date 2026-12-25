@@ -178,7 +178,7 @@ const gm=$('#gmore');if(gm)gm.onclick=()=>{const l=$$('[data-more]');l.forEach(x
 const fun=$('#fun');if(fun){const f=[...fun.querySelectorAll('div')];let i=0;$('#funnext').onclick=()=>{f[i].hidden=true;i=(i+1)%f.length;f[i].hidden=false}}
 
 /* the film at the top. The names under it show which shot is playing, and a click jumps to it */
-const film=$('#film');if(film&&!calm){film.src=phone()&&film.dataset.small||film.dataset.src;film.oncanplay=()=>{film.play().then(()=>film.classList.add('on')).catch(()=>{})};film.load();
+const film=$('#film');if(film&&!calm&&!(phone()&&film.parentNode.querySelector('picture'))){film.src=phone()&&film.dataset.small||film.dataset.src;film.oncanplay=()=>{film.play().then(()=>film.classList.add('on')).catch(()=>{})};film.load();
  const bs=$$('#shots button'),ts=bs.map(b=>+b.dataset.t);
  if(bs.length){bs.forEach((b,i)=>b.onclick=()=>{film.currentTime=ts[i]+(i?.9:0);film.play().catch(()=>{})});
   const step=()=>{if(scrollY<innerHeight){const t=film.currentTime,d=film.duration||1;let k=ts.length-1;while(k&&t<ts[k])k--;const e=k<ts.length-1?ts[k+1]:d;bs.forEach((b,i)=>{b.classList.toggle('on',i===k);b.lastElementChild.style.setProperty('--t',i===k?((t-ts[k])/(e-ts[k])).toFixed(3):i<k?1:0)})}requestAnimationFrame(step)};step()}
