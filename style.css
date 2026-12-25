@@ -392,3 +392,5 @@ html{scroll-padding-top:6.4rem}.world .regions{margin:clamp(.7rem,2vh,1.4rem) 0}
  .deck{grid-template-columns:1fr;min-height:0;gap:.6rem}.deck .fig{order:-1;height:44svh;margin:0 -1.25rem}.deck-l{display:flex;gap:1.5rem;overflow-x:auto;scrollbar-width:none;margin:1rem -1.25rem;padding:0 1.25rem;position:relative}.deck-l button{white-space:nowrap;flex:none}.deck-l button[aria-pressed=true]{transform:none}
 }
 @media(prefers-reduced-motion:reduce){.js .wipe img,.pop{opacity:1;filter:none;scale:1}.guide{display:none}.js .r-hero{mask-image:none;-webkit-mask-image:none}.shot-lg .fig.over{display:none}}
+
+#decksay{margin-bottom:1.1rem}@media(min-width:901px){.deck-l button{padding-block:.42rem}}
