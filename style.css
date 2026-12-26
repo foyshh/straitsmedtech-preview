@@ -553,3 +553,6 @@ html:not(.js) .world{margin-top:0}
 #more{position:absolute;z-index:5;right:calc(var(--pad) + 6.2rem);bottom:clamp(1.2rem,3.4vh,2.2rem);border:0;font-family:inherit;font-weight:400;cursor:pointer;color:#fff;background:var(--ink);opacity:0;visibility:hidden}#more:hover{background:#28447f}#more.on{opacity:1;visibility:visible}#more::after{border:0;width:.8rem;height:.8rem;transform:none!important;background:linear-gradient(currentColor 0 0) center/100% 1.5px no-repeat,linear-gradient(currentColor 0 0) center/1.5px 100% no-repeat}html:not(.js) #more{display:none}
 @media(max-width:900px){.build{--rs:27.2svh}#more{right:7.35rem;bottom:1.35rem}.side .all{transition:opacity .3s}.build.pick .side .all{opacity:0;pointer-events:none}.world .sound{right:0;top:calc(100% + .5rem)}}
 @media(prefers-reduced-motion:reduce){.sound.play .wv path{animation:none}}
+/* "Plus many more" under the fourth room */
+.reel .plus button{display:block;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .5s}.reel .plus small{opacity:1}.build.pick .reel .plus button{opacity:1;visibility:visible}.reel .plus b{color:#28447f}.build.more .plus,html:not(.js) .plus{display:none}
+@media(max-width:900px){.reel .plus small{display:none}}

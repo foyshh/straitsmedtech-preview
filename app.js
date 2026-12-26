@@ -67,6 +67,7 @@ if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#
  rooms.forEach(e=>{e.onclick=v=>press(+e.dataset.i,v)});
  names.forEach((e,i)=>{e.onclick=v=>press(i,v);e.onfocus=()=>{if(open===null&&i!==lit&&e.matches(':focus-visible')){const r=build.getBoundingClientRect();scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'auto'})}}});
  more.onclick=()=>{if(open!==null||n===N)return;const i=n;unlock();names[i].focus({preventScroll:true});if(ride)ride(i);else goTo(i)};
+ $('#plus').onclick=()=>more.click();
  hop.onclick=e=>{e.preventDefault();leap(()=>scrollY+world.getBoundingClientRect().top)};
  addEventListener('resize',()=>{size();place(true)});addEventListener('load',()=>{size();place(true)});
  reelTo=()=>{const h=hold.offsetHeight,r=build.getBoundingClientRect();if(r.bottom<0||r.top>h)return;const q=-r.top;
