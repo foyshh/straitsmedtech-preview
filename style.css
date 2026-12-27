@@ -565,3 +565,9 @@ html:not(.js) .world{margin-top:0}
 @media(min-width:901px){.toup,#sound{width:2.75rem;height:2.75rem;right:max(.4rem,calc((var(--pad) - 2.75rem)/2));bottom:calc(var(--edge) + 2.75rem + .6rem)}#sound{bottom:var(--edge)}#sound.lift{bottom:calc(var(--edge) + 2*(2.75rem + .6rem))}}
 /* phones: the sound sits top right, under the menu bar, and slides up when the bar hides. The way back to the top shows when you scroll up, and at the bottom */
 @media(max-width:900px){#sound,#sound.lift{--edge:1.1rem;right:1.5rem;bottom:auto;top:calc(var(--bar) + .8rem);width:2.6rem;height:2.6rem;transition:opacity .4s,translate .45s var(--ease),background .3s}#sound.high{translate:0 calc(-1*var(--bar) + .15rem)}}
+
+/* version 28: hero words "Built for the moments that matter most". Two lines on laptop, sized to the space beside the small words; three lines on phone */
+.hero h1 .pb{display:none}
+@media(min-width:901px){.hero h1{font-size:clamp(2.6rem,min(calc((100vw - 2*var(--pad) - 28.5rem)/9),15.5vh),10rem)}.hero h1 .ln{white-space:nowrap}}
+@media(min-width:901px) and (max-width:1199px){.hero-copy{grid-template-columns:1fr 20rem}.hero h1{font-size:calc((100vw - 2*var(--pad) - 23.5rem)/9)}}
+@media(max-width:600px){.hero h1 .pb{display:inline}.hero h1{font-size:clamp(2.3rem,12.4vw,4.4rem)}}
