@@ -75,21 +75,24 @@ if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#
  /* one small push, one room (27 Dec 2026, client). From the words before it, one scroll shows the whole building and goes into the first room. After that every small push of the wheel or trackpad is the next room, also while the last push is still fading out. A big fast scroll jumps past the whole building. Name and picture move together. Phones do the same with snap points in move.css */
  if(!calm){let run2=0,g0=0,gms=0,gk=0,free=true,way=1;const top=()=>build.getBoundingClientRect(),after=$('#world'),stops=r=>[0,...names.map((e,i)=>run(r)*(i+.5+IN)/ALL),after.getBoundingClientRect().top-r.top],snap=on=>document.documentElement.style.scrollSnapType=on?'':'none';
   const halt=()=>{if(run2)cancelAnimationFrame(run2);run2=0;goal=null;free=true;snap(true)};
-  const glide=(k,S,q0)=>{halt();const h=innerHeight,y0=scrollY-q0,q1=S[k],enter=k===1&&q0<-h*.3,room=k>=1&&k<=n&&q0>=S[1]-4&&Math.abs(q1-q0)<S[2]-S[1]+4,ms=enter?1750:k>n?1000:room?540:800,t0=performance.now();goal=k>=1&&k<=n&&!enter?k-1:null;free=false;g0=t0;gms=ms;gk=k;snap(false);
+  const glide=(k,S,q0)=>{halt();const h=innerHeight,y0=scrollY-q0,q1=S[k],enter=k===1&&q0<-h*.3,room=k>=1&&k<=n&&q0>=S[1]-4&&Math.abs(q1-q0)<(S[2]-S[1])*3.4,far=Math.abs(q1-q0)/(S[2]-S[1]),ms=enter?1750:k>n?1000:room?540+Math.max(0,far-1)*70:800,t0=performance.now();goal=k>=1&&k<=n&&!enter?k-1:null;free=false;g0=t0;gms=ms;gk=k;snap(false);
    /* into the building: up to the whole front, a short look, then the first room */const inn=p=>p<.5?q0*(1-smooth(p/.5)):p<.62?0:q1*smooth((p-.62)/.38);
    const go=t=>{const p=cl((t-t0)/ms),e=room?p<1?.1+.8*(1-Math.pow(1-p,1.35)):1:smooth(p);if(enter&&p>.62)goal=0;scrollTo({top:y0+(enter?inn(p):q0+(q1-q0)*e),behavior:'instant'});if(p<1)run2=requestAnimationFrame(go);else{run2=0;goal=null;free=true;snap(true);quick=t+600;reelTo()}};run2=requestAnimationFrame(go)};
   const quit=()=>open!==null||document.body.classList.contains('menu'),inside=(d,q,S,h)=>d>0?q>-h*1.02&&q<S[n+1]-4:q>4&&q<=S[n+1]+12;
   const step=d=>{const r=top(),q=-r.top,S=stops(r);if(quit()||!inside(d,q,S,innerHeight))return false;/* pushed again while a room is still arriving: count from that room */const k=!free&&gms<900?gk+d:d>0?q<S[1]-6?1:S.findIndex(s=>s>q+6):S.findLastIndex(s=>s<q-6);if(k<0||k>n+1)return false;glide(k,S,q);return true};
   const past2=d=>{halt();swallow=true;hold=performance.now()+1100;pushes=[];leap(()=>scrollY+(d>0?after:build).getBoundingClientRect().top);/* land exactly */[260,620].forEach(m=>setTimeout(()=>{const y=(d>0?after:build).getBoundingClientRect().top;if(free&&Math.abs(y)>1&&Math.abs(y)<innerHeight*.15)scrollTo({top:scrollY+y,behavior:'instant'})},m))};
   /* the wheel. A push is one turn of a mouse wheel, or one stroke on a trackpad: the numbers rise, then fade. Only a new rise counts as a new push */
-  let last=0,size0=0,peak=0,fell=false,swallow=false,hold=0,pushes=[],flow=[];
+  let last=0,size0=0,peak=0,fell=false,swallow=false,hold=0,pushes=[],flow=[],own=false,rush=0,more=0;
   const turn=e=>{if(e.ctrlKey||e.shiftKey||quit()||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.deltaY)return;const t=e.timeStamp,a=Math.abs(e.deltaY)*(e.deltaMode===1?33:e.deltaMode===2?innerHeight:1),d=e.deltaY>0?1:-1,gap=t-last,click=a>=60&&(a===size0||gap>140&&a%1===0),push=gap>140||d!==way||click&&a===size0||fell&&a>size0*1.5+4;
    last=t;size0=a;way=d;if(gap>140||push){peak=0;fell=false}peak=Math.max(peak,a);if(a<peak*.55)fell=true;if(push&&performance.now()>hold)swallow=false;
    const r=top(),h=innerHeight,q=-r.top,S=stops(r);if(swallow){if(e.cancelable)e.preventDefault();return}if(!inside(d,q,S,h)){pushes=[];flow=[];if(!free&&e.cancelable)e.preventDefault();return}
    if(!e.cancelable)return;const enter=d>0&&q<S[1]-6;if(!push&&free&&enter&&q<-h*.9)return;e.preventDefault();
-   /* a big fast scroll: four quick clicks of a mouse wheel, two quick strokes, or one very hard one. It starts to count once the whole building has been seen */
-   if(q<-h*.05||!free&&gk===1&&gms>1000&&performance.now()-g0<gms*.55){pushes=[];flow=[]}else{if(push)pushes.push([t,click]);flow.push([t,a]);pushes=pushes.filter(p=>t-p[0]<(click?520:400)&&p[1]===click);flow=flow.filter(p=>t-p[0]<420);if(pushes.length>=(click?4:2)||!click&&flow.reduce((s,p)=>s+p[1],0)>2800)return past2(d)}
-   if(free?push||enter:push&&gms<900&&performance.now()-g0>gms*.6)step(d);if(gk>n||gk===0)swallow=!free};
+   /* the faster the swipe, the further it goes (27 Dec 2026): a gentle one is one room, a brisk one two or three, a fast one jumps past the building. So do two quick swipes, or four quick clicks of a mouse wheel. Only swipes that began here count. On the way in it takes more, so the building is not missed by accident */
+   const going=q<-h*.05||!free&&gk===1&&gms>1000&&performance.now()-g0<gms*.55;if(push){own=true;if(going)rush=t;more=0;pushes.push([t,click])}
+   if(own){flow.push([t,a]);pushes=pushes.filter(p=>t-p[0]<(click?520:650)&&p[1]===click);flow=flow.filter(p=>t-p[0]<650);const sum=m=>flow.reduce((s,p)=>s+(t-p[0]<m?p[1]:0),0);
+    if(click?pushes.length>=4&&!going:going||rush&&t-rush<900?pushes.length>1&&sum(650)>1500||sum(420)>2600:sum(420)>1150||pushes.length>1&&sum(650)>950){own=false;return past2(d)}
+    if(!click&&!going&&!(rush&&t-rush<900)&&!free&&gms<900&&!push){const w=sum(420)>860?2:sum(420)>560?1:0;if(w>more){const k=Math.max(1,Math.min(n,gk+d*(w-more)));more=w;if(k!==gk)glide(k,S,q);return}}}
+   if(free?push||enter:push&&gms<900&&performance.now()-g0>gms*.35)step(d);if(gk>n||gk===0)swallow=!free};
   [$('.bore'),build,after].forEach(b=>b.addEventListener('wheel',turn,{passive:false}));
   /* phones: the same rule, one swipe is one room, short or long. A hard flick, or two quick ones, jumps past the building */let ty=0,tx=0,tt=0,tq=0,mine=null,moved=false,flick=0;const touched=[$('.bore'),build,after];
   touched.forEach(b=>{b.addEventListener('touchstart',e=>{const f=e.touches[0];ty=f.clientY;tx=f.clientX;tt=e.timeStamp;tq=-top().top;mine=e.touches.length>1||quit()?false:null;moved=false},{passive:true});
@@ -254,6 +257,13 @@ addEventListener('click',e=>{const a=e.target.closest('a[href]');if(!a||e.ctrlKe
 addEventListener('pageshow',e=>{if(e.persisted)plain()});
 
 {const o=new IntersectionObserver(e=>e.forEach(v=>{if(v.isIntersecting){v.target.querySelector('.wipe').classList.add('in');o.unobserve(v.target)}}),{threshold:.02});$$('.wipe').forEach(e=>o.observe(e.parentNode))}
+
+/* suggested products: moves on by itself, one at a time, until someone touches it. Arrows, swipe and keys work too */
+{const box=$('#also');if(box){const ul=box.querySelector('ul'),w=()=>ul.children[1].offsetLeft-ul.children[0].offsetLeft;let own=false,over=false,seen=false;
+ const end=()=>ul.scrollLeft>ul.scrollWidth-ul.clientWidth-8,mv=n=>{const x=n>0&&end()?0:n<0&&ul.scrollLeft<8?ul.scrollWidth:ul.scrollLeft+n*w();ul.scrollTo({left:x,behavior:calm?'instant':'smooth'})};
+ box.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{own=true;mv(+b.dataset.go*(innerWidth>900?3:2))});['pointerdown','wheel','keydown'].forEach(t=>ul.addEventListener(t,e=>{if(t!=='wheel'||Math.abs(e.deltaX)>Math.abs(e.deltaY))own=true},{passive:true}));
+ box.onpointerenter=()=>over=true;box.onpointerleave=()=>over=false;new IntersectionObserver(e=>seen=e[0].isIntersecting,{threshold:.4}).observe(box);
+ if(!calm)setInterval(()=>{if(seen&&!own&&!over&&!document.hidden&&!box.contains(document.activeElement))mv(1)},3600)}}
 
 
 /* ---------- 25 Dec 2026: the dots, the guide and the light. One set of dots runs through every page: each page turns the last page's figure into its own ---------- */
