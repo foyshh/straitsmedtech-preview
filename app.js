@@ -144,6 +144,9 @@ const wideTop=$('.wide-media'),steps=$('.steps ol'),fill=$('#fill'),fab=$('#fab'
 if(steps&&!calm){steps.classList.add('wait');new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();steps.classList.remove('wait')}},{rootMargin:'0px 0px -22% 0px'}).observe(steps)}
 if(fill){fill.innerHTML=fill.textContent.split(' ').map(w=>`<span>${w}</span>`).join(' ');words=[...fill.children]}
 let tick=false;
+/* the round buttons on the right: WhatsApp, back to the top, sound. On the globe page the sound button is the one beside the globe */
+const toup=$('#toup'),snd=$('#sound'),snd2=$('.world .sound');toup.onclick=()=>{if(scrollY>innerHeight*3||calm)leap(()=>0);else scrollTo({top:0,behavior:'smooth'})};
+function dock(y,h){const down=bar.classList.contains('up'),low=$('footer').getBoundingClientRect().top<h*.6;toup.classList.toggle('on',y>h*.9&&(!phone()||!down||low));if(snd){snd.classList.toggle('high',down);const r=snd2.getBoundingClientRect();snd.classList.toggle('on',!(r.top>40&&r.bottom<h-10));snd.classList.toggle('lift',y>h*.9)}}
 function frame(){tick=false;const y=scrollY,h=innerHeight;
  tell(h);tint();
  if(wideTop&&!calm&&y<h)wideTop.style.transform=`translateY(${(y*.22).toFixed(1)}px) scale(${(1+y/h*.06).toFixed(3)})`;
@@ -151,6 +154,7 @@ function frame(){tick=false;const y=scrollY,h=innerHeight;
  reelTo();worldTo();
  if(fill){const f=fill.getBoundingClientRect(),p=(h*.86-f.top)/(f.height+h*.3);words.forEach((w,i)=>w.classList.toggle('lit',i/words.length<p))}
  if(y<40)bar.classList.remove('up');if(Math.abs(y-last)>6){bar.classList.toggle('up',y>last&&y>90&&!document.body.classList.contains('menu'));last=y}
+ dock(y,h);
  const bd=build&&build.getBoundingClientRect();/* no WhatsApp button while the building is on screen */fab.classList.toggle('hide',y<h*.5||open!==null||bd&&bd.top<h*.6&&bd.bottom>h*.6||end.getBoundingClientRect().top<h)}
 const ask=()=>{if(!tick){tick=true;requestAnimationFrame(frame)}};addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);frame();
 const io=new IntersectionObserver(e=>e.forEach(v=>{if(v.isIntersecting){v.target.classList.add('in');io.unobserve(v.target)}}),{threshold:.3});$$('.rise').forEach(e=>io.observe(e));
@@ -216,13 +220,13 @@ if(form){const need=new URLSearchParams(location.search).get('need');if(need){co
 const gm=$('#gmore');if(gm)gm.onclick=()=>{const l=$$('[data-more]');l.forEach(x=>x.hidden=false);gm.remove();l[0].focus()};
 const fun=$('#fun');if(fun){const f=[...fun.querySelectorAll('div')];let i=0;$('#funnext').onclick=()=>{f[i].hidden=true;i=(i+1)%f.length;f[i].hidden=false}}
 
-/* music: one piece while the hero is on screen, another with the globe, silence everywhere else. Soft on purpose (LOUD). Browsers allow sound only after a click, tap or key, so it starts at the first one. The button turns it off and that is remembered */
+/* music on Home: the first piece from the hero to the end of the building, then it fades and the second one rises with the globe and plays to the bottom. Soft on purpose (LOUD). It tries to start by itself; most browsers hold sound back until the first click, tap or key, so then it starts there. The button turns it off and that is remembered */
 {const b=$('#sound'),bs=$$('.sound'),home=$('#home');if(b&&home&&world){let ac=null,want=true,now='';const g={},LOUD={hero:.13,world:.12};try{want=localStorage.sound!=='0'}catch(e){}
- const where=()=>{const h=innerHeight,r=world.getBoundingClientRect();return home.getBoundingClientRect().bottom>h*.45&&scrollY<h*.9?'hero':r.top<h*.55&&r.bottom>h*.45?'world':''};
+ const where=()=>world.getBoundingClientRect().top<innerHeight*.7?'world':'hero';
  const load=k=>{if(g[k])return;const v=ac.createGain();v.gain.value=0;v.connect(ac.destination);g[k]=v;fetch(ROOT+(k==='hero'?'img/music-hero.m4a':'img/music-world.m4a')).then(r=>r.arrayBuffer()).then(d=>ac.decodeAudioData(d)).then(d=>{const s=ac.createBufferSource(),L=+b.dataset[k];s.buffer=d;s.loop=true;s.loopStart=.1;s.loopEnd=.1+L;s.connect(v);v.src=s;mix()}).catch(()=>{delete g[k]})};
- const mix=()=>{now=where();b.classList.toggle('on',now==='hero');const live=ac&&ac.state==='running'&&want&&!document.hidden;bs.forEach(e=>{e.classList.toggle('play',!!live);e.setAttribute('aria-pressed',!!live)});if(!ac)return;if(live&&now)load(now);
-  for(const k in g){const v=g[k],to=live&&k===now?LOUD[k]:0;if(to&&v.src&&!v.went){v.went=1;v.src.start(0,.2)}if(v.to!==to){v.to=to;v.gain.cancelScheduledValues(ac.currentTime);v.gain.setTargetAtTime(to,ac.currentTime,to?.5:.35)}}};
- const wake=()=>{if(!want)return;if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A;ac.onstatechange=mix}ac.resume().then(()=>{if(ac.state==='running')KEYS.forEach(k=>removeEventListener(k,first,true));mix()}).catch(()=>{})},KEYS=['pointerup','touchend','click','keydown'],first=e=>{if(!e.target.closest||!e.target.closest('.sound'))wake()};KEYS.forEach(k=>addEventListener(k,first,true));
+ const mix=()=>{now=where();const live=ac&&ac.state==='running'&&want&&!document.hidden;bs.forEach(e=>{e.classList.toggle('play',!!live);e.setAttribute('aria-pressed',!!live)});if(!ac)return;load('hero');if(live)load(now);if(live&&scrollY>innerHeight)load('world');
+  for(const k in g){const v=g[k],to=live&&k===now?LOUD[k]:0;if(to&&v.src&&!v.went){v.went=1;v.src.start(0,.2)}if(v.to!==to){v.to=to;v.gain.cancelScheduledValues(ac.currentTime);v.gain.setTargetAtTime(to,ac.currentTime+(to&&Object.keys(g).some(o=>o!==k&&g[o].gain.value>.02)?1:0),to?.9:live?.7:.25)}}};
+ const wake=()=>{if(!want)return;if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A;ac.onstatechange=mix}ac.resume().then(()=>{if(ac.state==='running')KEYS.forEach(k=>removeEventListener(k,first,true));mix()}).catch(()=>{})},KEYS=['pointerup','touchend','click','keydown'],first=e=>{if(!e.target.closest||!e.target.closest('.sound'))wake()};KEYS.forEach(k=>addEventListener(k,first,true));if(want)wake();
  bs.forEach(e=>e.onclick=()=>{const playing=ac&&ac.state==='running'&&want;want=!playing;try{localStorage.sound=want?'1':'0'}catch(e){}if(want)wake();mix()});
  document.addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():want&&ac.resume();mix()});addEventListener('scroll',()=>{if(where()!==now)mix()},{passive:true});mix()}}
 /* the film at the top. It is shown only once it is really playing. If a browser holds it back, it is tried again at the first touch or scroll, and until then its first frame is shown */

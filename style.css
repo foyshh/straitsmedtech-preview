@@ -556,3 +556,12 @@ html:not(.js) .world{margin-top:0}
 /* "Plus many more" under the fourth room */
 .reel .plus button{display:block;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;opacity:0;visibility:hidden;transition:opacity .5s}.reel .plus small{opacity:1}.build.pick .reel .plus button{opacity:1;visibility:visible}.reel .plus b{color:#28447f}.build.more .plus,html:not(.js) .plus{display:none}
 @media(max-width:900px){.reel .plus small{display:none}}
+
+/* ---------- 27 Dec 2026, version 27: sound within reach all the way down Home, and a way back to the top ---------- */
+.toup{position:fixed;z-index:27;display:grid;place-items:center;width:3rem;height:3rem;padding:0;border:0;border-radius:50%;color:var(--ink);background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 14px 34px -20px rgba(20,33,63,.45);cursor:pointer;opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s,background .3s}.toup:hover{background:#fff}.toup.on{opacity:1;visibility:visible;transition:opacity .4s,background .3s}
+.toup svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.toup,#sound{--edge:1.3rem;right:calc(var(--edge) + .2rem);bottom:calc(var(--edge) + 3.4rem + .65rem)}#sound{bottom:var(--edge)}#sound.lift{bottom:calc(var(--edge) + 3.4rem + .65rem + 3rem + .65rem)}
+.menu :is(.toup,#sound){opacity:0;visibility:hidden}html:not(.js) .toup{display:none}
+@media(min-width:901px){.toup,#sound{width:2.75rem;height:2.75rem;right:max(.4rem,calc((var(--pad) - 2.75rem)/2));bottom:calc(var(--edge) + 2.75rem + .6rem)}#sound{bottom:var(--edge)}#sound.lift{bottom:calc(var(--edge) + 2*(2.75rem + .6rem))}}
+/* phones: the sound sits top right, under the menu bar, and slides up when the bar hides. The way back to the top shows when you scroll up, and at the bottom */
+@media(max-width:900px){#sound,#sound.lift{--edge:1.1rem;right:1.5rem;bottom:auto;top:calc(var(--bar) + .8rem);width:2.6rem;height:2.6rem;transition:opacity .4s,translate .45s var(--ease),background .3s}#sound.high{translate:0 calc(-1*var(--bar) + .15rem)}}
