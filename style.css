@@ -599,3 +599,6 @@ html:not(.js) .world{margin-top:0}
 .also-go{display:flex;gap:.4rem}.also-go button{width:2.6rem;height:2.6rem;border:1px solid var(--line);background:rgba(255,255,255,.7);cursor:pointer;display:grid;place-items:center}.also-go button:hover{background:#fff}.also-go button::after{content:"";width:.5rem;height:.5rem;border:solid var(--ink);border-width:1.5px 1.5px 0 0;transform:translateX(-.1rem) rotate(45deg)}.also-go button:first-child::after{transform:translateX(.1rem) rotate(-135deg)}
 @media(max-width:900px){.one.slim{grid-template-columns:1fr;gap:1.3rem}.one.slim .shot-lg{height:32svh}.few{padding-bottom:1.8rem}.few .few-pics{grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem .6rem}.few figcaption{font-size:.82rem}.few figcaption code{font-size:.76rem}.few ul.codes{columns:1}.also .few-head,.also>ul{padding-inline:1.25rem}.also>ul{scroll-padding:0 1.25rem;gap:.7rem}.also li{flex-basis:38vw}}
 @media(min-width:600px) and (max-width:900px){.few ul.codes{columns:2}.also li{flex-basis:24vw}}
+
+/* the very bottom: website by Slate, centred, as on his other client sites */
+footer .made-by{display:flex;width:max-content;margin:1.8rem auto 0;align-items:center;gap:.6rem;font-size:.88rem;color:var(--soft);text-decoration:none;transition:color .3s}footer .made-by:hover{color:var(--ink,#14213f)}footer .made-by img{width:92px;height:auto;display:block}
