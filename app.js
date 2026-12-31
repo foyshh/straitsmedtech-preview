@@ -54,7 +54,7 @@ if(stage){const M=JSON.parse($('#rooms').textContent),scene=$('#scene'),pan=$('#
  const light=i=>{if(i===lit)return;lit=i;scene.classList.toggle('deep',i>=0&&!calm);rooms.forEach(e=>e.classList.toggle('on',+e.dataset.i===i));names.forEach((e,j)=>e.classList.toggle('on',j===(i<0?past?n-1:0:i)))};
  roomAt=()=>{const e=names[lit<0?past?n-1:0:lit];return open===null&&e?e.querySelector('b').getBoundingClientRect():null};
  const press=(i,v)=>{if(v.ctrlKey||v.metaKey||v.shiftKey||calm)return;v.preventDefault();if(open!==null)return;open=i;stage.classList.add('enter');side.classList.add('gone');hop.classList.remove('on');place();ask();
-  const pic=rooms[i].querySelector('img');setTimeout(()=>{if(open!==i)return;pic.style.viewTransitionName='pic';named.push(pic);try{sessionStorage.pic=1;sessionStorage.room=i}catch(e){}location.href=M[i].u},760)};
+  const pic=rooms[i].querySelector('.fx,img');setTimeout(()=>{if(open!==i)return;pic.style.viewTransitionName='pic';named.push(pic);try{sessionStorage.pic=1;sessionStorage.room=i}catch(e){}location.href=M[i].u},760)};
  const goTo=i=>{const r=build.getBoundingClientRect();scrollTo({top:scrollY+r.top+run(r)*(i+.5+IN)/ALL,behavior:'instant'})};
  /* coming back: the camera is at the room you left, not at the front door */
  let left=null,moved=false;const back=()=>{open=null;stage.classList.remove('enter');side.classList.remove('gone');if(left!=null&&!moved){goTo(left);reelTo();place(true)}};

@@ -605,3 +605,16 @@ footer .made-by{display:flex;width:max-content;margin:1.8rem auto 0;align-items:
 
 /* the Confirm button rests until an answer is chosen */
 #qznext:disabled{opacity:.38;cursor:default;pointer-events:none}
+/* movement inside the rooms (sample, 31 Dec 2026): it starts when the camera arrives and goes back when it leaves. People who ask for less movement see the finished room */
+@property --f{syntax:"<integer>";inherits:true;initial-value:23}
+.fx{position:absolute;left:0;top:50%;width:100%;aspect-ratio:1800/923;transform:translateY(-50%);display:block}.fx>*{position:absolute;display:block}
+.scene .fx .lamp img{inset:0;width:100%;height:100%;object-fit:fill}.fx .lamp.l{transform-origin:3.9% 62.8%}.fx .lamp.r{transform-origin:97.3% 68.9%}
+.fx .dim{inset:0;background:#3d4458;opacity:0}.fx .pool{left:22%;top:38%;width:50%;height:52%;background:radial-gradient(closest-side,rgba(255,252,244,.62),rgba(255,252,244,.28) 45%,rgba(255,252,244,0));mix-blend-mode:soft-light}
+.fx .glow{border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,232,.95),rgba(255,246,220,.4) 30%,rgba(255,246,220,0))}.fx .glow.led{border-radius:1px;background:#8fd4ff;opacity:.75;box-shadow:0 0 6px rgba(120,200,255,.55)}.fx .glow.in{border-radius:1px;background:rgba(205,232,255,.3)}
+.fx .stool{overflow:hidden;transform-origin:50% 93.3%;transform:translate(114.6%,45%) scale(1.17);--f:23}.scene .fx .stool img{inset:0 auto auto 0;width:2400%;max-width:none;height:100%;object-fit:fill;transform:translateX(calc(var(--f)*-100%/24))}
+@media(prefers-reduced-motion:no-preference){
+.fx .lamp{transition:transform 1.5s cubic-bezier(.45,.05,.2,1) .45s}.fx .lamp.r{transition-delay:.85s}.fx .lit{transition:opacity .38s ease-out 1.15s}.fx .lamp.r .lit{transition-delay:1.65s}.fx .dim,.fx .pool{transition:opacity 1s ease 1.15s}
+.fx .glow{transition:opacity .5s ease 1.5s}.fx .glow.led{transition-delay:1s}.fx .stool{transition:transform 1.9s cubic-bezier(.4,.02,.18,1) .5s,--f 2.2s cubic-bezier(.35,.05,.15,1) .5s}
+.js .room:not(.on) .lamp.l{transform:rotate(-14deg)}.js .room:not(.on) .lamp.r{transform:rotate(14deg)}.js .room:not(.on) .lit,.js .room:not(.on) .pool,.js .room:not(.on) .glow{opacity:0}.js .room:not(.on) .dim{opacity:.17}.js .room:not(.on) .stool{transform:none;--f:0}
+.room:not(.on) .fx *{transition-delay:.15s!important}
+}
