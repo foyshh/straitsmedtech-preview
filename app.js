@@ -233,7 +233,7 @@ if(form){const need=new URLSearchParams(location.search).get('need');if(need){co
   if(!to){location.href=mail('Enquiry from '+v('name'),t);return}
   const b=e.submitter,done=$('#done');b.disabled=true;b.textContent='Sending';
   try{const r=await fetch(to,{method:'POST',body:new URLSearchParams({name:v('name'),org:v('org'),email:v('email'),country:v('country'),need:pick,msg:v('msg'),website:v('website'),page:location.pathname})});if(!(await r.json()).ok)throw 0;
-   done.textContent='Thank you. Your enquiry is with us, and our catalogue is on its way to your email';done.hidden=false;form.reset();b.textContent='Sent'}
+   done.textContent='Thank you. Your enquiry is with us, and a confirmation is on its way to your email';done.hidden=false;form.reset();b.textContent='Sent'}
   catch(x){b.disabled=false;b.textContent='Send enquiry';err.textContent='That did not go through. Please try again, or send it on WhatsApp'}}}
 
 /* guides */
