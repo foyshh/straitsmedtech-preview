@@ -605,8 +605,8 @@ footer .made-by{display:flex;width:max-content;margin:1.8rem auto 0;align-items:
 
 /* the Confirm button rests until an answer is chosen */
 #qznext:disabled{opacity:.38;cursor:default;pointer-events:none}
-/* hero: headline and words share one left edge (31 Dec 2026) */
-.hero h1{margin-left:-.04em}@media(min-width:901px){.hero-copy{grid-template-columns:1fr;gap:1.3rem;justify-items:start}.hero-side p{max-width:39rem;margin-bottom:1.3rem;text-wrap:balance}}@media(max-width:900px){.hero-side p{text-wrap:pretty}}
+/* hero: headline left, words right, tops level (31 Dec 2026) */
+.hero h1{margin-left:-.04em}@media(min-width:901px){.hero-copy{grid-template-columns:1fr 27rem;align-items:stretch}.hero-side{display:flex;flex-direction:column;justify-content:space-between;gap:1.1rem}.hero-side p{max-width:27rem;margin:0;text-wrap:balance}}@media(min-width:901px) and (max-width:1199px){.hero-copy{grid-template-columns:1fr 21rem}}@media(max-width:900px){.hero-side p{text-wrap:pretty}}
 /* movement inside the nine rooms (31 Dec 2026): it starts when the camera arrives and goes back when it leaves. People who ask for less movement see the finished room.
    --u is one pixel of the 1800 wide room picture */
 .fx{position:absolute;left:0;top:50%;width:100%;aspect-ratio:1800/923;transform:translateY(-50%);display:block;container-type:inline-size}.fx i,.fx span,.fx img,.fx b{position:absolute;display:block;--u:calc(100cqw/1800)}
