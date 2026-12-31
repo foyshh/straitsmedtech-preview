@@ -605,16 +605,44 @@ footer .made-by{display:flex;width:max-content;margin:1.8rem auto 0;align-items:
 
 /* the Confirm button rests until an answer is chosen */
 #qznext:disabled{opacity:.38;cursor:default;pointer-events:none}
-/* movement inside the rooms (sample, 31 Dec 2026): it starts when the camera arrives and goes back when it leaves. People who ask for less movement see the finished room */
-@property --f{syntax:"<integer>";inherits:true;initial-value:23}
-.fx{position:absolute;left:0;top:50%;width:100%;aspect-ratio:1800/923;transform:translateY(-50%);display:block}.fx>*{position:absolute;display:block}
-.scene .fx .lamp img{inset:0;width:100%;height:100%;object-fit:fill}.fx .lamp.l{transform-origin:3.9% 62.8%}.fx .lamp.r{transform-origin:97.3% 68.9%}
+/* movement inside the nine rooms (31 Dec 2026): it starts when the camera arrives and goes back when it leaves. People who ask for less movement see the finished room.
+   --u is one pixel of the 1800 wide room picture */
+.fx{position:absolute;left:0;top:50%;width:100%;aspect-ratio:1800/923;transform:translateY(-50%);display:block;container-type:inline-size}.fx i,.fx span,.fx img,.fx b{position:absolute;display:block;--u:calc(100cqw/1800)}
+.scene .fx img:not(.bg){inset:auto;object-fit:fill;max-width:none}.fx .p3,.fx .bedup,.fx .couchup{inset:0}
+/* theatre */
+.scene .fx .lamp img{inset:0;width:100%;height:100%}.fx .lamp.l{transform-origin:3.9% 62.8%}.fx .lamp.r{transform-origin:97.3% 68.9%}
 .fx .dim{inset:0;background:#3d4458;opacity:0}.fx .pool{left:22%;top:38%;width:50%;height:52%;background:radial-gradient(closest-side,rgba(255,252,244,.62),rgba(255,252,244,.28) 45%,rgba(255,252,244,0));mix-blend-mode:soft-light}
-.fx .glow{border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,232,.95),rgba(255,246,220,.4) 30%,rgba(255,246,220,0))}.fx .glow.led{border-radius:1px;background:#8fd4ff;opacity:.75;box-shadow:0 0 6px rgba(120,200,255,.55)}.fx .glow.in{border-radius:1px;background:rgba(205,232,255,.3)}
-.fx .stool{overflow:hidden;transform-origin:50% 93.3%;transform:translate(114.6%,45%) scale(1.17);--f:23}.scene .fx .stool img{inset:0 auto auto 0;width:2400%;max-width:none;height:100%;object-fit:fill;transform:translateX(calc(var(--f)*-100%/24))}
+/* small lights, cold air and gas */
+.fx .glow{border-radius:50%;background:radial-gradient(closest-side,rgba(255,250,232,.95),rgba(255,246,220,.4) 30%,rgba(255,246,220,0))}.fx .glow.led{border-radius:1px;background:#8fd4ff;opacity:.75;box-shadow:0 0 6px rgba(120,200,255,.55)}.fx .glow.within{border-radius:1px;background:rgba(205,232,255,.3)}
+.fx .mist{background:url(img/mv-mist.webp) center/100% 100%;opacity:0}
+/* the ways the parts stand when the show is over */
+.fx .p3{perspective:110cqw;perspective-origin:50% 47%}.fx .fridge{transform-origin:100% 50%;transform:rotateY(122deg)}.fx .cold{background:linear-gradient(rgba(226,244,255,.3),rgba(226,244,255,.06))}
+.fx .door{transform-style:preserve-3d;transform:rotateY(118deg)}.scene .fx .door img{backface-visibility:hidden}.fx .inn{transform:rotateY(180deg)}.fx .warm{border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,170,.2),rgba(255,226,170,0))}
+.fx .beam{background:linear-gradient(rgba(255,232,150,.3),rgba(255,232,150,.12));clip-path:polygon(38% 0,62% 0,96% 100%,4% 100%)}.fx .xfield{clip-path:polygon(9% 0,91% 0,100% 100%,0 100%);background:linear-gradient(90deg,transparent 49.4%,rgba(90,70,20,.75) 49.4% 50.6%,transparent 50.6%),linear-gradient(transparent 46%,rgba(90,70,20,.75) 46% 54%,transparent 54%),rgba(255,220,96,.72)}
+.fx .blank{background:linear-gradient(125deg,#262d33,#11161a 55%);border-radius:1px;opacity:0}.fx .scan{overflow:hidden}.fx .scan b{top:0;bottom:0;left:0;width:22%;background:linear-gradient(90deg,rgba(8,12,15,0),#080c0f 25% 92%,rgba(170,255,210,.9) 94% 97%,transparent);transform:translateX(-110%)}
+.fx .leg-a{transform:rotate(-30.4deg)}.fx .leg-b{transform:rotate(30.4deg)}.fx .defib{background:#07100f;overflow:hidden}.fx .defib svg{width:100%;height:100%;display:block}.fx .defib path{fill:none;stroke:#5df29a;stroke-width:3;stroke-dasharray:1;stroke-dashoffset:0}.fx .defib .b{stroke:#5cc8ff}
+.fx .lamp-off{background:#cfd1d2;opacity:0}.fx .wash{background:radial-gradient(closest-side,rgba(255,249,228,.75),rgba(255,249,228,0));mix-blend-mode:soft-light}.fx .drip{overflow:hidden;opacity:0}
 @media(prefers-reduced-motion:no-preference){
-.fx .lamp{transition:transform 1.5s cubic-bezier(.45,.05,.2,1) .45s}.fx .lamp.r{transition-delay:.85s}.fx .lit{transition:opacity .38s ease-out 1.15s}.fx .lamp.r .lit{transition-delay:1.65s}.fx .dim,.fx .pool{transition:opacity 1s ease 1.15s}
-.fx .glow{transition:opacity .5s ease 1.5s}.fx .glow.led{transition-delay:1s}.fx .stool{transition:transform 1.9s cubic-bezier(.4,.02,.18,1) .5s,--f 2.2s cubic-bezier(.35,.05,.15,1) .5s}
-.js .room:not(.on) .lamp.l{transform:rotate(-14deg)}.js .room:not(.on) .lamp.r{transform:rotate(14deg)}.js .room:not(.on) .lit,.js .room:not(.on) .pool,.js .room:not(.on) .glow{opacity:0}.js .room:not(.on) .dim{opacity:.17}.js .room:not(.on) .stool{transform:none;--f:0}
+.fx .lamp{transition:transform 1.5s cubic-bezier(.45,.05,.2,1) .45s}.fx .lamp.r{transition-delay:.85s}.fx .lampon{transition:opacity .38s ease-out 1.15s}.fx .lamp.r .lampon{transition-delay:1.65s}.fx .dim,.fx .pool{transition:opacity 1s ease 1.15s}
+.fx .glow,.fx .cold,.fx .warm{transition:opacity .5s ease 1.4s}.fx .glow.led{transition-delay:.9s}
+.fx .fridge{transition:transform 1.7s cubic-bezier(.5,.02,.2,1) .5s}
+.fx .plate{transition:transform 1.5s cubic-bezier(.5,.02,.2,1) .4s}.fx .tube{transition:transform 1.9s cubic-bezier(.5,.02,.18,1) .5s}.fx .beam,.fx .xfield{transition:opacity .35s ease 2.35s}
+.fx .bedup{transition:transform 1.9s cubic-bezier(.45,.03,.25,1) .5s}.fx .leg-a,.fx .leg-b{transition:transform 1.9s cubic-bezier(.45,.03,.25,1) .5s}.fx .bed-back{transition:transform 1.2s cubic-bezier(.45,.03,.2,1) 1.9s}.fx .defib{transition:opacity .2s linear 2.5s}
+.fx .wheel{transition:transform 1.5s cubic-bezier(.5,.02,.25,1) .4s}.fx .door{transition:transform 1.6s cubic-bezier(.5,.02,.2,1) 1.75s}.fx .warm{transition-delay:2s}
+.fx .bed{transition:transform 1.6s cubic-bezier(.45,.03,.25,1) .5s}.fx .bed.r{transition-delay:.95s}.fx .lamp-off,.fx .wash{transition:opacity .4s ease 1.5s}.fx .lamp-off.r,.fx .wash.r{transition-delay:2s}.fx .curtain{transition:transform 1.8s cubic-bezier(.4,.02,.2,1) .4s}
+.fx .couchup{transition:transform 1.5s cubic-bezier(.45,.03,.25,1) .5s}.fx .couch-back{transition:transform 1.6s cubic-bezier(.45,.03,.2,1) 1.3s}
+.js .room:not(.on) .lamp.l{transform:rotate(-14deg)}.js .room:not(.on) .lamp.r{transform:rotate(14deg)}.js .room:not(.on) :is(.lampon,.pool,.glow,.cold,.warm,.beam,.xfield,.defib,.wash){opacity:0}.js .room:not(.on) .dim{opacity:.17}
+.js .room:not(.on) .fridge{transform:none}.js .room:not(.on) .door{transform:none}.js .room:not(.on) .wheel{transform:rotate(-540deg)}
+.js .room:not(.on) .tube{transform:translateX(calc(-250*var(--u)))}.js .room:not(.on) .plate{transform:translateY(calc(108*var(--u)))}
+.js .room:not(.on) .bedup{transform:translateY(calc(68*var(--u)))}.js .room:not(.on) .leg-a{transform:translateY(calc(34*var(--u))) rotate(-8deg)}.js .room:not(.on) .leg-b{transform:translateY(calc(34*var(--u))) rotate(8deg)}.js .room:not(.on) .bed-back{transform:rotate(-22deg)}
+.js .room:not(.on) .blank{opacity:1}.js .room:not(.on) .lamp-off{opacity:.92}.js .room:not(.on) .bed{transform:translateY(calc(17*var(--u)))}.js .room:not(.on) .curtain{transform:scaleX(2.3)}
+.js .room:not(.on) .couchup{transform:translateY(calc(13*var(--u)))}.js .room:not(.on) .couch-back{transform:rotate(-20deg)}
+.room.on .blank{animation:wake .9s linear var(--t) backwards}.room.on .scan b{animation:scan 3.6s linear calc(var(--t) + .9s) infinite}
+.room.on .lung{animation:breathe 3.6s cubic-bezier(.45,0,.55,1) infinite}.room.on .mist{animation:puff 3.4s ease-out calc(1.5s + var(--t)) infinite}
+.room.on .defib path{animation:trace 2.6s linear 2.5s infinite}
 .room:not(.on) .fx *{transition-delay:.15s!important}
 }
+@keyframes wake{0%{opacity:1}18%{opacity:.25}26%{opacity:.85}45%,to{opacity:0}}@keyframes scan{from{transform:translateX(-110%)}to{transform:translateX(480%)}}
+@keyframes breathe{0%,to{transform:scale(1,1)}50%{transform:scale(.56,.95)}}
+@keyframes puff{0%{opacity:0;transform:translate(0,14%) scale(.2) rotate(var(--r))}20%{opacity:var(--o)}to{opacity:0;transform:translate(var(--s),-85%) scale(1.3) rotate(calc(var(--r) + 50deg))}}
+@keyframes trace{0%{stroke-dashoffset:1}80%,to{stroke-dashoffset:0}}
