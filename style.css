@@ -602,3 +602,6 @@ html:not(.js) .world{margin-top:0}
 
 /* the very bottom: website by Slate, centred, as on his other client sites */
 footer .made-by{display:flex;width:max-content;margin:1.8rem auto 0;align-items:center;gap:.6rem;font-size:.88rem;color:var(--soft);text-decoration:none;transition:color .3s}footer .made-by:hover{color:var(--ink,#14213f)}footer .made-by img{width:92px;height:auto;display:block}
+
+/* the Confirm button rests until an answer is chosen */
+#qznext:disabled{opacity:.38;cursor:default;pointer-events:none}

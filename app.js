@@ -209,14 +209,16 @@ drawList();addEventListener('pageshow',e=>{if(e.persisted){load();drawList()}});
 
 /* three questions about the buyer: writes the message for them */
 const qz=$('#qz');
-if(qz){const steps=[...qz.querySelectorAll('fieldset')],next=$('#qznext'),skip=$('#qzskip'),back=$('#qzback'),msg=$('#qzmsg'),and=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0];let at=0;
+if(qz){const steps=[...qz.querySelectorAll('fieldset')],next=$('#qznext'),back=$('#qzback'),msg=$('#qzmsg'),and=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l[l.length-1]:l[0];let at=0;
  const vals=k=>[...qz.querySelectorAll(`[name=${k}]:checked`)].map(i=>i.value).filter(Boolean);
+ /* each answer is confirmed: the button wakes up only once something is chosen */
+ const ready=()=>{next.disabled=at<3&&!steps[at].querySelector('input:checked')};
  const links=()=>{$('#qzwa').href=wa(msg.value)};
- const go=(i,move=true)=>{at=i;steps.forEach((s,j)=>s.hidden=j!==i);[...$('#dots').children].forEach((d,j)=>d.classList.toggle('on',j<=i));const last=i===3;next.hidden=last;skip.hidden=last;$('#qzwa').hidden=$('#qzform').hidden=!last;back.hidden=!i;
+ const go=(i,move=true)=>{at=i;steps.forEach((s,j)=>s.hidden=j!==i);[...$('#dots').children].forEach((d,j)=>d.classList.toggle('on',j<=i));const last=i===3;next.hidden=last;ready();$('#qzwa').hidden=$('#qzform').hidden=!last;back.hidden=!i;
   if(last){const w=vals('who')[0],n=vals('need'),c=vals('care')[0];msg.value='Hello Straits Medtech, '+(w?(w==='home use'?'I am buying for home use':`I am buying for ${w}`):'I have an enquiry')+'.'+(n.length?` I would like a quotation for ${and(n)}.`:' I would like to know more about what you supply.')+(c?` Please tell me about ${c} first.`:'');links();
    const idx=$$('#reel a'),hit=[...qz.querySelectorAll('[name=need]:checked')].map(i=>i.nextElementSibling.textContent).map(t=>idx.find(a=>a.querySelector('b').textContent===t)).filter(Boolean).slice(0,4);$('#qzlook').innerHTML=hit.length?'<span>While you are here</span>'+hit.map(a=>`<a class="txt" href="${a.getAttribute('href')}">${a.querySelector('b').innerHTML}</a>`).join(''):''}
   if(move){const f=last?msg:steps[i].querySelector('input');f.focus({preventScroll:true});const t=qz.getBoundingClientRect().top;if(t<bar.offsetHeight)scrollBy({top:t-bar.offsetHeight-90,behavior:calm?'auto':'smooth'})}};
- next.onclick=()=>go(at+1);skip.onclick=()=>{steps[at].querySelectorAll('input').forEach(i=>i.checked=false);go(at+1)};back.onclick=()=>go(at-1);msg.oninput=links;qz.onsubmit=e=>{e.preventDefault();if(at<3)go(at+1)};
+ next.onclick=()=>go(at+1);back.onclick=()=>go(at-1);msg.oninput=links;qz.onsubmit=e=>{e.preventDefault();if(at<3&&!next.disabled)go(at+1)};qz.addEventListener('change',ready);addEventListener('pageshow',ready);ready();
  $('#qzform').onclick=()=>{try{sessionStorage.setItem('quiz',msg.value)}catch(e){}}}
 
 /* contact form: sends to the enquiry sheet when it is connected, otherwise writes the message for the visitor to send */
